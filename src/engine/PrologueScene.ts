@@ -20,12 +20,12 @@ export const PROLOGUE_SLIDES: PrologueSlide[] = [
   },
   {
     kicker: 'III · THE HARBOR COURIER',
-    text: 'You are Nio—an ordinary young courier running errands along the fog-bound docks.\nNot a hero. Not a warrior. Just someone trying to cross the old south wharf before the evening squall breaks.',
+    text: 'At the harbor\'s edge, a quiet young courier named Nio hurried along the fog-bound docks.\nNot a hero, nor a scholar—only an apprentice trying to cross the old south wharf before the evening squall broke.',
     scene: 'nio_wharf',
   },
   {
     kicker: 'IV · BENEATH THE PILINGS',
-    text: 'Halfway across the slick cedar planks, the rotted timber gives way beneath your boots.\nYou fall into the flooded cellar below—landing beside a cracked brass lantern still burning softly in the dark water...',
+    text: 'Halfway across the slick cedar planks, the rotted timber gave way beneath Nio\'s boots.\nNio fell into the flooded cellar below—landing beside a cracked brass lantern still burning softly in the dark water...',
     scene: 'the_fall',
   },
 ];

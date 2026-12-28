@@ -1,4 +1,5 @@
 import { LORE_NODES } from '../data/lore';
+import { getTasks } from '../data/tasks';
 import { REGION_ORDER, ROOMS } from '../data/world';
 import { BattleEngine } from '../engine/BattleEngine';
 import { drawPortrait } from '../engine/PortraitRenderer';
@@ -23,6 +24,8 @@ export interface UIHooks {
   onSaveNow: () => void;
   onAdvancePrologue: () => void;
   onSkipPrologue: () => void;
+  onUnlockAudio: () => void;
+  onBattleDash: () => void;
 }
 
 const ENDING_TEXTS: Record<EndingId, { label: string; title: string; poem: string; dawnTheme: boolean; canEpilogue: boolean }> = {
@@ -141,12 +144,18 @@ export class UIManager {
     }, 3400);
   }
 
-  public renderTitle(meta: MetaProgress): void {
+  public renderTitle(meta: MetaProgress, audioReady = false, isTouch = false): void {
     const recent = SaveManager.getMostRecentSlot();
     const endingsCount = meta.endingsSeen.length;
 
     this.mainLayerEl.innerHTML = `
       <div class="title-screen">
+        ${
+          !audioReady
+            ? `<button class="title-sound-btn" id="btn-sound-unlock">${ICONS.bell(true)}<span>Tap for Music &amp; Sound</span></button>`
+            : `<div class="title-sound-btn active">${ICONS.bell(true)}<span>Sound On</span></div>`
+        }
+
         <div class="title-header">
           <div class="title-kicker">A Tale of Two Souls &amp; Five Silent Bells</div>
           <h1 class="title-main">THE BORROWED FLAME</h1>
@@ -170,11 +179,18 @@ export class UIManager {
         </div>
 
         <div class="title-footer">
-          WASD / Arrows · E Interact · Q Soul Sight · T Companion · Saved Locally
+          ${
+            isTouch
+              ? 'Touch Joystick to Walk · Tap Buttons to Act · Saved Locally'
+              : 'WASD / Arrows · E Interact · Q Soul Sight · T Companion · M Tasks · Saved Locally'
+          }
         </div>
       </div>
     `;
 
+    this.mainLayerEl.querySelector('#btn-sound-unlock')?.addEventListener('click', () => {
+      this.hooks.onUnlockAudio();
+    });
     this.mainLayerEl.querySelector('#btn-continue')?.addEventListener('click', () => {
       if (recent) this.hooks.onContinueSlot(recent.slotId);
     });
@@ -187,7 +203,7 @@ export class UIManager {
     });
   }
 
-  public renderPrologue(index: number, total: number, slide: PrologueSlide): void {
+  public renderPrologue(index: number, total: number, slide: PrologueSlide, isTouch = false): void {
     const isLast = index >= total - 1;
     this.mainLayerEl.innerHTML = `
       <div class="prologue-overlay" id="prologue-click">
@@ -202,7 +218,7 @@ export class UIManager {
                 .join('')}
             </div>
             <button class="hud-btn" id="prologue-next">
-              <span>${isLast ? 'Awaken in the Cellar' : 'Continue'}</span><kbd>Space</kbd>
+              <span>${isLast ? 'Awaken in the Cellar' : 'Continue'}</span>${isTouch ? '' : '<kbd>Space</kbd>'}
             </button>
           </div>
         </div>
@@ -229,6 +245,7 @@ export class UIManager {
     showTouch: boolean
   ): void {
     const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
+    const tasks = getTasks(state);
     const bellIcons = [1, 2, 3, 4, 5]
       .map(
         (i) =>
@@ -240,44 +257,51 @@ export class UIManager {
 
     this.mainLayerEl.innerHTML = `
       <div class="hud-top">
-        <div class="hud-crest">
-          <div class="crest-emblem">${ICONS.lantern}</div>
-          <div class="crest-stats">
-            <div class="crest-row">
-              <span class="crest-label">${state.epilogueMode ? 'Morning' : 'Warmth'}</span>
-              <span class="crest-num">${state.hp}<span class="crest-dim">/${state.maxHp}</span></span>
-            </div>
-            <div class="crest-vessel">
-              <div class="crest-vessel-fill" style="width:${hpPct}%"></div>
-            </div>
-            <div class="crest-meta">
-              <div class="crest-bells">${bellIcons}</div>
-              <div class="crest-counters">
-                <span class="crest-chip" title="Chamomile Tea">${ICONS.tea} ${state.teaCount}</span>
-                <span class="crest-chip" title="Memory Shards">${ICONS.shard} ${state.shardsFound.length}</span>
+        <div class="hud-left-col">
+          <div class="hud-crest">
+            <div class="crest-emblem">${ICONS.lantern}</div>
+            <div class="crest-stats">
+              <div class="crest-row">
+                <span class="crest-label">${state.epilogueMode ? 'Morning' : 'Warmth'}</span>
+                <span class="crest-num">${state.hp}<span class="crest-dim">/${state.maxHp}</span></span>
+              </div>
+              <div class="crest-vessel">
+                <div class="crest-vessel-fill" style="width:${hpPct}%"></div>
+              </div>
+              <div class="crest-meta">
+                <div class="crest-bells">${bellIcons}</div>
+                <div class="crest-counters">
+                  <span class="crest-chip" title="Chamomile Tea">${ICONS.tea} ${state.teaCount}</span>
+                  <span class="crest-chip" title="Memory Shards">${ICONS.shard} ${state.shardsFound.length}</span>
+                </div>
               </div>
             </div>
           </div>
+
+          <button class="hud-task-card" id="hud-task-open" title="View All Tasks & Map">
+            <div class="hud-task-kicker">${ICONS.diamond} <span>Task</span></div>
+            <div class="hud-task-title">${this.esc(tasks.currentMain.title)}</div>
+          </button>
         </div>
 
         <div class="hud-actions">
           ${
             !state.epilogueMode
-              ? `<button class="hud-btn ${soulSight ? 'active-soul' : ''}" id="hud-soul" title="Toggle Soul Sight (Q)">
-                  ${ICONS.eye}<span>Soul Sight</span><kbd>Q</kbd>
+              ? `<button class="hud-btn ${soulSight ? 'active-soul' : ''}" id="hud-soul" title="Toggle Soul Sight">
+                  ${ICONS.eye}<span>Soul Sight</span>${showTouch ? '' : '<kbd>Q</kbd>'}
                 </button>`
               : ''
           }
-          <button class="hud-btn" id="hud-talk" title="Speak with Companion (T)">
-            ${ICONS.flame}<span>${state.epilogueMode ? 'Reflect' : 'Auren'}</span><kbd>T</kbd>
+          <button class="hud-btn" id="hud-talk" title="Speak with Companion">
+            ${ICONS.flame}<span>${state.epilogueMode ? 'Reflect' : 'Auren'}</span>${showTouch ? '' : '<kbd>T</kbd>'}
           </button>
-          <button class="hud-btn" id="hud-journal" title="Constellation Journal (J)">
-            ${ICONS.constellation}<span>${state.loreUnlocked.length}/16</span><kbd>J</kbd>
+          <button class="hud-btn" id="hud-journal" title="Constellation Journal">
+            ${ICONS.constellation}<span>${state.loreUnlocked.length}/16</span>${showTouch ? '' : '<kbd>J</kbd>'}
           </button>
-          <button class="hud-btn" id="hud-map" title="World Map (M)">
-            ${ICONS.compass}<span>Map</span><kbd>M</kbd>
+          <button class="hud-btn" id="hud-map" title="Tasks & Map">
+            ${ICONS.compass}<span>Tasks</span>${showTouch ? '' : '<kbd>M</kbd>'}
           </button>
-          <button class="hud-btn icon-only" id="hud-pause" title="Menu (Esc)">
+          <button class="hud-btn icon-only" id="hud-pause" title="Menu">
             ${ICONS.menu}
           </button>
         </div>
@@ -285,7 +309,7 @@ export class UIManager {
 
       ${
         promptLabel
-          ? `<button class="interact-prompt" id="hud-interact"><kbd>E</kbd><span>${this.esc(promptLabel)}</span></button>`
+          ? `<button class="interact-prompt" id="hud-interact">${showTouch ? '' : '<kbd>E</kbd>'}<span>${this.esc(promptLabel)}</span></button>`
           : ''
       }
 
@@ -303,6 +327,7 @@ export class UIManager {
       }
     `;
 
+    this.mainLayerEl.querySelector('#hud-task-open')?.addEventListener('click', () => this.hooks.onOpenModal('map'));
     this.mainLayerEl.querySelector('#hud-soul')?.addEventListener('click', () => this.hooks.onToggleSoulSight());
     this.mainLayerEl.querySelector('#hud-talk')?.addEventListener('click', () => this.hooks.onTalkAuren());
     this.mainLayerEl.querySelector('#hud-journal')?.addEventListener('click', () => this.hooks.onOpenModal('journal'));
@@ -394,7 +419,7 @@ export class UIManager {
   }
 
   // Minimal, Unobtrusive Astrolabe Duel HUD (leaves the entire circular Bell-Astrolabe open!)
-  public renderBattleHud(battle: BattleEngine): void {
+  public renderBattleHud(battle: BattleEngine, isTouch = false): void {
     const hpPct = Math.max(0, Math.round((battle.bossHp / battle.def.maxHp) * 100));
     const soothePct = Math.max(0, Math.min(100, Math.round((battle.soothe / battle.def.sootheTarget) * 100)));
     const pPct = Math.max(0, Math.round((battle.playerHp / battle.playerMaxHp) * 100));
@@ -422,7 +447,7 @@ export class UIManager {
         <div class="astrolabe-footer">
           <div class="astro-gauge">
             <span class="crest-label">Warmth</span>
-            <div class="crest-vessel" style="width:110px;"><div class="crest-vessel-fill" style="width:${pPct}%"></div></div>
+            <div class="crest-vessel" style="width:104px;"><div class="crest-vessel-fill" style="width:${pPct}%"></div></div>
             <span class="crest-num">${battle.playerHp}</span>
           </div>
 
@@ -430,20 +455,29 @@ export class UIManager {
             <button class="hud-btn ${battle.aurenShiftActive ? 'active-soul' : ''}" id="bt-shift" ${
       battle.def.isFinale ? 'style="opacity:0.45;"' : ''
     }>
-              ${ICONS.flame}<span>${battle.def.isFinale ? 'Lantern Empty' : battle.aurenShiftActive ? 'Auren Active' : 'Auren Shift'} (${wickPct}%)</span><kbd>Q</kbd>
+              ${ICONS.flame}<span>${battle.def.isFinale ? 'Lantern Empty' : battle.aurenShiftActive ? 'Auren Active' : 'Auren Shift'} (${wickPct}%)</span>${isTouch ? '' : '<kbd>Q</kbd>'}
             </button>
             <button class="hud-btn" id="bt-tea" ${battle.teaCount <= 0 ? 'disabled' : ''}>
-              ${ICONS.tea}<span>Tea (${battle.teaCount})</span><kbd>R</kbd>
+              ${ICONS.tea}<span>Tea (${battle.teaCount})</span>${isTouch ? '' : '<kbd>R</kbd>'}
             </button>
             ${
+              isTouch
+                ? `<button class="hud-btn" id="bt-dash"><span>Dash</span></button>`
+                : ''
+            }
+            ${
               ready
-                ? `<button class="hud-btn release-btn" id="bt-release">${ICONS.bell(true)}<span>Release Spirit</span><kbd>E</kbd></button>`
+                ? `<button class="hud-btn release-btn" id="bt-release">${ICONS.bell(true)}<span>Release Spirit</span>${isTouch ? '' : '<kbd>E</kbd>'}</button>`
                 : ''
             }
           </div>
 
           <div class="astro-hint">
-            WASD Glide · SPACE Dash · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes
+            ${
+              isTouch
+                ? 'Drag inside the ring to glide · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
+                : 'WASD Glide · SPACE Dash · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
+            }
           </div>
         </div>
       </div>
@@ -451,6 +485,7 @@ export class UIManager {
 
     this.mainLayerEl.querySelector('#bt-shift')?.addEventListener('click', () => battle.toggleAurenShift());
     this.mainLayerEl.querySelector('#bt-tea')?.addEventListener('click', () => battle.useTea());
+    this.mainLayerEl.querySelector('#bt-dash')?.addEventListener('click', () => this.hooks.onBattleDash());
     this.mainLayerEl.querySelector('#bt-release')?.addEventListener('click', () => battle.triggerRelease());
   }
 
@@ -511,7 +546,7 @@ export class UIManager {
         <div class="modal-card">
           <div class="modal-header">
             <div class="modal-title">${ICONS.constellation} CONSTELLATION OF MEMORIES (${state.loreUnlocked.length} / ${LORE_NODES.length})</div>
-            <button class="modal-close" id="modal-close">Close [Esc]</button>
+            <button class="modal-close" id="modal-close">Close</button>
           </div>
           <div class="modal-body">
             <div class="constellation-layout">
@@ -571,43 +606,61 @@ export class UIManager {
     });
   }
 
-  private getCurrentJourneyHint(state: GameState): string {
-    if (state.epilogueMode) return 'Walk the sunlit Wharf and Village of Lyr to visit your friends.';
-    if (!state.flags['bell_1_rung']) {
-      return state.roomId === 'wharf_cellar'
-        ? 'Climb the stone stairs north to the Drowned Wharf, speak with Old Maren, then head east to Reedmere.'
-        : 'Head east into Whispering Reedmere, use Soul Sight [Q] to cross the broken bridge, and awaken the First Bell.';
-    }
-    if (!state.flags['bell_2_rung']) {
-      return 'Explore the Ashen Village of Lyr (visit Talia\'s Teahouse & Corin\'s Archive), then enter the Empty Banquet Hall east for the Second Bell.';
-    }
-    if (!state.flags['bell_3_rung']) {
-      return 'Cross the Clockwork Viaduct east of Lyr, solve the Gallery of Three Chimes, and reach the Stopped Clocktower for the Third Bell.';
-    }
-    if (!state.flags['bell_4_rung']) {
-      return 'Journey north into the Glass Orchard, witness the frozen memories, and reach the Hall of Reflections for the Fourth Bell.';
-    }
-    if (!state.flags['had_campfire_talk']) {
-      return 'Cross the Sunken Cathedral east to the Dusk Overlook (or search for the hidden Crypt below the Nave) and sit by the campfire with Auren.';
-    }
-    return 'Step east from the Dusk Overlook onto the Quiet Sea, where the Great Dusk-Bell awaits.';
-  }
-
   private renderMapModal(state: GameState): void {
     const currentRoom = ROOMS[state.roomId];
-    const hint = this.getCurrentJourneyHint(state);
+    const tasks = getTasks(state);
     this.modalLayerEl.innerHTML = `
       <div class="modal-backdrop" id="modal-bg">
-        <div class="modal-card" style="max-width:640px;">
+        <div class="modal-card" style="max-width:700px;">
           <div class="modal-header">
-            <div class="modal-title">${ICONS.compass} MAP OF THE VALE OF STILL BELLS</div>
-            <button class="modal-close" id="modal-close">Close [Esc]</button>
+            <div class="modal-title">${ICONS.compass} TASKS &amp; MAP OF THE VALE</div>
+            <button class="modal-close" id="modal-close">Close</button>
           </div>
           <div class="modal-body">
-            <div class="slot-card" style="border-color:rgba(236,192,110,0.5);background:#0c1324;flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:14px;">
-              <div style="font-family:var(--font-display);font-size:0.72rem;letter-spacing:0.16em;color:#ecc06e;text-transform:uppercase;">Current Thread · ${this.esc(currentRoom?.name ?? '')}</div>
-              <div style="font-family:var(--font-story);font-size:1.08rem;color:#f2e8d5;line-height:1.45;">${this.esc(hint)}</div>
+            <div class="task-section-title">Active Mission · ${this.esc(currentRoom?.name ?? '')}</div>
+            <div class="slot-card" style="border-color:rgba(236,192,110,0.62);background:#0f172b;flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:16px;">
+              <div style="font-family:var(--font-display);font-size:0.95rem;color:#ecc06e;display:flex;align-items:center;gap:7px;">${ICONS.diamond} ${this.esc(tasks.currentMain.title)}</div>
+              <div style="font-family:var(--font-story);font-size:1.08rem;color:#f2e8d5;line-height:1.45;">${this.esc(tasks.currentMain.detail)}</div>
             </div>
+
+            <div class="task-section-title">Main Path</div>
+            <div class="task-list">
+              ${tasks.mainTasks
+                .map(
+                  (t) => `
+                <div class="task-row ${t.done ? 'done' : ''} ${t.active ? 'active' : ''}">
+                  <span class="task-check">${t.done ? '✓' : t.active ? '◆' : '○'}</span>
+                  <div>
+                    <div class="task-name">${this.esc(t.title)}</div>
+                    ${t.active ? `<div class="task-desc">${this.esc(t.detail)}</div>` : ''}
+                  </div>
+                </div>`
+                )
+                .join('')}
+            </div>
+
+            ${
+              tasks.sideTasks.length > 0
+                ? `
+              <div class="task-section-title" style="margin-top:16px;">Side Echoes</div>
+              <div class="task-list">
+                ${tasks.sideTasks
+                  .map(
+                    (t) => `
+                  <div class="task-row ${t.done ? 'done' : ''}">
+                    <span class="task-check">${t.done ? '✓' : '◇'}</span>
+                    <div>
+                      <div class="task-name">${this.esc(t.title)}</div>
+                      <div class="task-desc">${this.esc(t.detail)}</div>
+                    </div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+                : ''
+            }
+
+            <div class="task-section-title" style="margin-top:16px;">Regions of the Vale</div>
             ${REGION_ORDER.map((r) => {
               const isHere = currentRoom?.regionId === r.id;
               const bellDone = r.bell > 0 && state.bellsRung.includes(r.bell);
@@ -617,14 +670,14 @@ export class UIManager {
               return `
                 <div class="slot-card" style="${isHere ? 'border-color:#ecc06e;' : ''}">
                   <div>
-                    <div style="font-family:var(--font-display);font-size:0.95rem;color:${
+                    <div style="font-family:var(--font-display);font-size:0.9rem;color:${
                       visitedInRegion ? '#f2e8d5' : '#6f7c96'
                     };">${visitedInRegion ? this.esc(r.name) : 'Uncharted Region'}</div>
-                    <div style="font-size:0.78rem;color:#93a2bd;margin-top:3px;">
-                      ${isHere ? '● You are here' : visitedInRegion ? 'Visited' : 'Follow the bells east & north'}
+                    <div style="font-size:0.76rem;color:#93a2bd;margin-top:2px;">
+                      ${isHere ? '● Current Location' : visitedInRegion ? 'Visited' : 'Undiscovered'}
                     </div>
                   </div>
-                  <div style="font-size:0.8rem;color:${bellDone ? '#ecc06e' : '#7b89a3'};display:flex;align-items:center;gap:5px;">
+                  <div style="font-size:0.78rem;color:${bellDone ? '#ecc06e' : '#7b89a3'};display:flex;align-items:center;gap:5px;">
                     ${r.bell > 0 ? `${ICONS.bell(bellDone)}<span>${bellDone ? `Bell ${r.bell} Rung` : `Bell ${r.bell} Silent`}</span>` : 'Sanctum'}
                   </div>
                 </div>

@@ -52,7 +52,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: 'Auren',
         voice: 'auren',
         expression: 'warm',
-        text: 'First, let\'s get out of this flooded cellar. Climb the stone stairs north to the Drowned Wharf and speak with Old Maren. You can press [Q] for my Soul Sight to spot hidden marks, [T] to talk with me anytime, or [M] to check your path.',
+        text: 'First, let\'s get out of this flooded cellar. Climb the stone stairs north to the Drowned Wharf and speak with Old Maren. Use Soul Sight whenever you sense hidden marks, speak with me anytime, or open Tasks to check your path.',
         setFlags: ['seen_intro'],
       },
     ],

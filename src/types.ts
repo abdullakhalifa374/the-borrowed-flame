@@ -5,6 +5,7 @@ export type WeatherType = 'none' | 'mist' | 'rain' | 'storm' | 'embers' | 'petal
 export type MusicThemeId =
   | 'silent'
   | 'title'
+  | 'prologue'
   | 'wharf'
   | 'village'
   | 'viaduct'

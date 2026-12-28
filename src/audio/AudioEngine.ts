@@ -23,23 +23,41 @@ function midiToFreq(midi: number): number {
 // Shared haunting 5-note leitmotif (D - F - A - G - E) woven across every chapter!
 const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
   title: {
-    bpm: 56,
+    bpm: 58,
     lengthBeats: 32,
     steps: [
-      { beat: 0, pad: [50, 57, 62], piano: [62], vel: 0.65 },
-      { beat: 2, piano: [65], vel: 0.58 },
-      { beat: 4, piano: [69], vel: 0.72 },
-      { beat: 6, piano: [67], vel: 0.6 },
-      { beat: 8, pad: [46, 53, 58], piano: [64], vel: 0.66 },
-      { beat: 11, piano: [62], vel: 0.5 },
-      { beat: 14, celesta: [74], vel: 0.35 },
-      { beat: 16, pad: [48, 55, 60], piano: [60, 67], vel: 0.62 },
-      { beat: 18, piano: [64], vel: 0.56 },
-      { beat: 20, piano: [67], vel: 0.68 },
-      { beat: 22, piano: [65], vel: 0.55 },
-      { beat: 24, pad: [45, 52, 57], piano: [64], vel: 0.62 },
-      { beat: 26, piano: [61], vel: 0.48 },
-      { beat: 28, piano: [62], celesta: [76], vel: 0.45 },
+      { beat: 0, pad: [50, 57, 62], piano: [62], harp: [50], vel: 0.72 },
+      { beat: 2, piano: [65], harp: [57], vel: 0.64 },
+      { beat: 4, piano: [69], vel: 0.76 },
+      { beat: 6, piano: [67], celesta: [74], vel: 0.64 },
+      { beat: 8, pad: [46, 53, 58], piano: [64], harp: [46], vel: 0.7 },
+      { beat: 10, piano: [62], vel: 0.56 },
+      { beat: 12, harp: [58], vel: 0.52 },
+      { beat: 14, celesta: [74, 77], vel: 0.44 },
+      { beat: 16, pad: [48, 55, 60], piano: [60, 67], harp: [48], vel: 0.68 },
+      { beat: 18, piano: [64], vel: 0.6 },
+      { beat: 20, piano: [67], vel: 0.72 },
+      { beat: 22, piano: [65], celesta: [76], vel: 0.58 },
+      { beat: 24, pad: [45, 52, 57], piano: [64], bell: [57], vel: 0.66 },
+      { beat: 26, piano: [61], vel: 0.54 },
+      { beat: 28, piano: [62], celesta: [74], vel: 0.55 },
+    ],
+  },
+  prologue: {
+    bpm: 54,
+    lengthBeats: 24,
+    steps: [
+      { beat: 0, pad: [50, 57, 62], bell: [50], piano: [69], vel: 0.72 },
+      { beat: 2, piano: [67], harp: [57], vel: 0.6 },
+      { beat: 4, piano: [65], vel: 0.64 },
+      { beat: 6, pad: [46, 53, 58], piano: [64], celesta: [77], vel: 0.66 },
+      { beat: 8, piano: [62], harp: [53], vel: 0.58 },
+      { beat: 10, piano: [65], vel: 0.56 },
+      { beat: 12, pad: [48, 55, 60], piano: [67], celesta: [79], vel: 0.68 },
+      { beat: 14, piano: [65], harp: [55], vel: 0.58 },
+      { beat: 16, piano: [64], vel: 0.6 },
+      { beat: 18, pad: [45, 52, 57], piano: [62], bell: [57], vel: 0.64 },
+      { beat: 21, celesta: [74], vel: 0.48 },
     ],
   },
   wharf: {
@@ -275,6 +293,10 @@ export class AudioEngine {
     this.settings = { ...settings };
   }
 
+  public isUnlocked(): boolean {
+    return !!this.ctx && this.ctx.state === 'running';
+  }
+
   public unlock(): void {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -291,9 +313,9 @@ export class AudioEngine {
       this.sfxGain = this.ctx.createGain();
       this.ambienceGain = this.ctx.createGain();
 
-      this.reverbNode = this.createHallReverb(this.ctx, 2.8, 2.4);
+      this.reverbNode = this.createHallReverb(this.ctx, 2.2, 2.5);
       this.reverbSend = this.ctx.createGain();
-      this.reverbSend.gain.value = 0.42;
+      this.reverbSend.gain.value = 0.36;
 
       this.musicGain.connect(compressor);
       this.musicGain.connect(this.reverbSend);
@@ -313,8 +335,26 @@ export class AudioEngine {
         this.currentAmbience = 'none';
         this.setAmbience(amb);
       }
-    } else if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+    }
+
+    // Mobile iOS Safari / Android Chrome strict unlock:
+    // Resume synchronously inside gesture AND fire a 1-sample silent buffer!
+    try {
+      if (this.ctx.state !== 'running') {
+        this.ctx.resume().catch(() => {});
+      }
+      const silentBuf = this.ctx.createBuffer(1, 1, 22050);
+      const silentSrc = this.ctx.createBufferSource();
+      silentSrc.buffer = silentBuf;
+      silentSrc.connect(this.ctx.destination);
+      silentSrc.start(0);
+      if (this.nextTickTime < this.ctx.currentTime - 0.25) {
+        this.nextTickTime = this.ctx.currentTime + 0.06;
+      }
+      // Immediately kick off a note tick so main menu / prologue music starts instantly!
+      window.setTimeout(() => this.tickMusic(), 30);
+    } catch {
+      // ignore
     }
   }
 
@@ -462,8 +502,13 @@ export class AudioEngine {
     const score = SCORES[this.currentTheme];
     if (!score) return;
 
+    // Mobile background / suspended-tab guard: never pile up stale past timestamps!
+    if (this.nextTickTime < this.ctx.currentTime - 0.5) {
+      this.nextTickTime = this.ctx.currentTime + 0.05;
+    }
+
     const secondsPerHalfBeat = (60 / score.bpm) * 0.5;
-    const lookAhead = 0.25;
+    const lookAhead = 0.28;
 
     while (this.nextTickTime < this.ctx.currentTime + lookAhead) {
       const currentBeat = this.beatCursor * 0.5;

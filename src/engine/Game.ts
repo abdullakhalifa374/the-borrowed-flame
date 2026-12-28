@@ -69,7 +69,11 @@ export class Game {
     this.meta = SaveManager.loadMeta();
     this.audio = new AudioEngine(this.meta.settings);
     this.renderer = new WorldRenderer();
-    this.isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    this.isTouchDevice =
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0 ||
+      window.matchMedia('(pointer: coarse)').matches;
+    this.syncTouchClass();
 
     this.ui = new UIManager(uiRoot, {
       onNewGame: (slotId) => this.startNewGame(slotId),
@@ -87,6 +91,13 @@ export class Game {
       onSaveNow: () => this.saveNow(true),
       onAdvancePrologue: () => this.advancePrologue(),
       onSkipPrologue: () => this.finishPrologue(),
+      onUnlockAudio: () => {
+        this.audio.unlock();
+        if (this.mode === 'title') this.ui.renderTitle(this.meta, this.audio.isUnlocked(), this.shouldShowTouch());
+      },
+      onBattleDash: () => {
+        this.dashPressed = true;
+      },
     });
 
     this.bindInput();
@@ -108,9 +119,18 @@ export class Game {
   }
 
   private bindInput(): void {
-    const unlockOnce = () => this.audio.unlock();
-    window.addEventListener('pointerdown', unlockOnce, { passive: true });
-    window.addEventListener('keydown', unlockOnce, { passive: true });
+    const unlockAudio = () => {
+      const wasUnlocked = this.audio.isUnlocked();
+      this.audio.unlock();
+      if (!wasUnlocked && this.mode === 'title') {
+        this.ui.renderTitle(this.meta, true, this.shouldShowTouch());
+      }
+    };
+    window.addEventListener('touchstart', unlockAudio, { passive: true });
+    window.addEventListener('touchend', unlockAudio, { passive: true });
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('click', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
@@ -223,15 +243,20 @@ export class Game {
     );
   }
 
+  private syncTouchClass(): void {
+    document.body.classList.toggle('is-touch', this.shouldShowTouch());
+  }
+
   private enterTitle(): void {
     this.mode = 'title';
     this.activeModal = null;
     this.battle = null;
     this.soulSight = false;
+    this.syncTouchClass();
     this.audio.setTheme('title');
     this.audio.setAmbience('ocean');
     this.ui.renderModal(null, null, this.meta);
-    this.ui.renderTitle(this.meta);
+    this.ui.renderTitle(this.meta, this.audio.isUnlocked(), this.shouldShowTouch());
   }
 
   private startNewGame(slotId: number): void {
@@ -245,19 +270,21 @@ export class Game {
   private startPrologue(): void {
     this.mode = 'prologue';
     this.prologueIndex = 0;
-    this.audio.setTheme('title');
+    this.audio.unlock();
+    this.audio.setTheme('prologue');
     this.audio.setAmbience('ocean');
-    this.ui.renderPrologue(this.prologueIndex, PROLOGUE_SLIDES.length, PROLOGUE_SLIDES[0]);
+    this.ui.renderPrologue(this.prologueIndex, PROLOGUE_SLIDES.length, PROLOGUE_SLIDES[0], this.shouldShowTouch());
   }
 
   private advancePrologue(): void {
     if (this.mode !== 'prologue') return;
+    this.audio.unlock();
     this.audio.playSfx('ui_select');
     this.prologueIndex += 1;
     if (this.prologueIndex >= PROLOGUE_SLIDES.length) {
       this.finishPrologue();
     } else {
-      this.ui.renderPrologue(this.prologueIndex, PROLOGUE_SLIDES.length, PROLOGUE_SLIDES[this.prologueIndex]);
+      this.ui.renderPrologue(this.prologueIndex, PROLOGUE_SLIDES.length, PROLOGUE_SLIDES[this.prologueIndex], this.shouldShowTouch());
     }
   }
 
@@ -374,10 +401,13 @@ export class Game {
     this.meta.settings = s;
     this.audio.updateSettings(s);
     SaveManager.saveMeta(this.meta);
+    this.syncTouchClass();
     if (this.state) {
       this.state.maxHp = s.gentleFlame ? 150 : 100;
       this.state.hp = Math.min(this.state.maxHp, this.state.hp);
       if (this.mode === 'explore') this.refreshExploreHud();
+    } else if (this.mode === 'title') {
+      this.ui.renderTitle(this.meta, this.audio.isUnlocked(), this.shouldShowTouch());
     }
   }
 
@@ -563,11 +593,11 @@ export class Game {
       this.meta.settings,
       this.audio,
       () => {
-        if (this.battle) this.ui.renderBattleHud(this.battle);
+        if (this.battle) this.ui.renderBattleHud(this.battle, this.shouldShowTouch());
       },
       (result) => this.onBattleComplete(def.id, result)
     );
-    this.ui.renderBattleHud(this.battle);
+    this.ui.renderBattleHud(this.battle, this.shouldShowTouch());
   }
 
   private onBattleComplete(battleId: string, res: BattleResult): void {
