@@ -41,9 +41,9 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 18, piano: [64], vel: 0.6 },
       { beat: 20, piano: [67], cello: [43], vel: 0.72 },
       { beat: 22, piano: [65], celesta: [76], vel: 0.58 },
-      { beat: 24, pad: [45, 52, 57], cello: [33], piano: [64], bell: [57], vel: 0.66 },
+      { beat: 24, pad: [45, 52, 57], cello: [45], piano: [64], bell: [57], vel: 0.66 },
       { beat: 26, piano: [61], vel: 0.54 },
-      { beat: 28, piano: [62], cello: [45], celesta: [74], vel: 0.56 },
+      { beat: 28, piano: [64, 67], cello: [45], celesta: [73], vel: 0.56 },
     ],
   },
   prologue: {
@@ -53,32 +53,32 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 0, pad: [50, 57, 62], cello: [38], bell: [50], piano: [69], vel: 0.72 },
       { beat: 2, piano: [67], harp: [57], vel: 0.6 },
       { beat: 4, piano: [65], vel: 0.64 },
-      { beat: 6, pad: [46, 53, 58], cello: [34], piano: [64], celesta: [77], vel: 0.66 },
+      { beat: 6, pad: [46, 53, 58], cello: [46], piano: [64], celesta: [77], vel: 0.66 },
       { beat: 8, piano: [62], harp: [53], vel: 0.58 },
       { beat: 10, piano: [65], cello: [41], vel: 0.56 },
       { beat: 12, pad: [48, 55, 60], cello: [36], piano: [67], celesta: [79], vel: 0.68 },
       { beat: 14, piano: [65], harp: [55], vel: 0.58 },
       { beat: 16, piano: [64], vel: 0.6 },
-      { beat: 18, pad: [45, 52, 57], cello: [33], piano: [62], bell: [57], vel: 0.64 },
-      { beat: 21, celesta: [74], cello: [45], vel: 0.48 },
+      { beat: 18, pad: [45, 52, 57], cello: [45], piano: [62], bell: [57], vel: 0.64 },
+      { beat: 21, celesta: [73], cello: [45], vel: 0.48 },
     ],
   },
   wharf: {
     bpm: 60,
     lengthBeats: 24,
     steps: [
-      { beat: 0, pad: [50, 57], piano: [50, 62], vel: 0.62 },
+      { beat: 0, pad: [50, 57, 65], cello: [38], piano: [50, 62], vel: 0.62 },
       { beat: 1.5, piano: [65], vel: 0.45 },
       { beat: 3, piano: [69], vel: 0.58 },
-      { beat: 4.5, piano: [67], vel: 0.48 },
-      { beat: 6, pad: [46, 53], piano: [46, 65], vel: 0.58 },
+      { beat: 4.5, piano: [67], cello: [45], vel: 0.48 },
+      { beat: 6, pad: [46, 53, 62], cello: [46], piano: [46, 65], vel: 0.58 },
       { beat: 8, piano: [64], vel: 0.48 },
       { beat: 10, piano: [62], vel: 0.45 },
-      { beat: 12, pad: [48, 55], piano: [48, 60], vel: 0.55 },
+      { beat: 12, pad: [48, 55, 64], cello: [36], piano: [48, 60], vel: 0.55 },
       { beat: 13.5, piano: [64], vel: 0.46 },
-      { beat: 15, piano: [67], vel: 0.6 },
+      { beat: 15, piano: [67], cello: [43], vel: 0.6 },
       { beat: 16.5, piano: [65], vel: 0.48 },
-      { beat: 18, pad: [45, 52], piano: [45, 64], vel: 0.56 },
+      { beat: 18, pad: [45, 52, 60], cello: [45], piano: [45, 64], vel: 0.56 },
       { beat: 20, piano: [61], vel: 0.44 },
       { beat: 22, celesta: [74], vel: 0.34 },
     ],
@@ -107,53 +107,57 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
     bpm: 54,
     lengthBeats: 32,
     steps: [
-      { beat: 0, pad: [47, 54, 59], cello: [35], piano: [71], vel: 0.68 },
-      { beat: 2, piano: [74], vel: 0.6 },
-      { beat: 4, piano: [78], cello: [42], vel: 0.72 },
-      { beat: 6, piano: [76], vel: 0.56 },
-      { beat: 8, pad: [43, 50, 55], cello: [43], piano: [73], vel: 0.62 },
-      { beat: 10, piano: [71], vel: 0.5 },
-      { beat: 13, bell: [59], cello: [38], vel: 0.34 },
-      { beat: 16, pad: [45, 52, 57], cello: [33], piano: [69], vel: 0.64 },
-      { beat: 18, piano: [71], vel: 0.54 },
-      { beat: 20, piano: [74], cello: [40], vel: 0.66 },
-      { beat: 22, piano: [73], vel: 0.52 },
-      { beat: 24, pad: [42, 49, 54], cello: [42], piano: [70], vel: 0.58 },
+      { beat: 0, pad: [47, 54, 59], cello: [47], piano: [71], harp: [59], vel: 0.68 },
+      { beat: 2, piano: [74], harp: [66], vel: 0.6 },
+      { beat: 4, piano: [78], cello: [42], harp: [59], vel: 0.72 },
+      { beat: 6, piano: [76], harp: [66], vel: 0.56 },
+      { beat: 8, pad: [43, 50, 55], cello: [43], piano: [73], harp: [55], vel: 0.62 },
+      { beat: 10, piano: [71], harp: [62], vel: 0.5 },
+      { beat: 12, harp: [55], vel: 0.44 },
+      { beat: 13, bell: [59], cello: [38], vel: 0.46 },
+      { beat: 14, harp: [62], vel: 0.44 },
+      { beat: 16, pad: [45, 52, 57], cello: [45], piano: [69], harp: [57], vel: 0.64 },
+      { beat: 18, piano: [71], harp: [64], vel: 0.54 },
+      { beat: 20, piano: [74], cello: [40], harp: [57], vel: 0.66 },
+      { beat: 22, piano: [73], harp: [64], vel: 0.52 },
+      { beat: 24, pad: [42, 49, 54, 58], cello: [42], piano: [70], harp: [54], vel: 0.58 },
+      { beat: 26, harp: [61], vel: 0.46 },
       { beat: 27, piano: [66], vel: 0.46 },
-      { beat: 30, piano: [71], cello: [35], vel: 0.44 },
+      { beat: 28, harp: [54], vel: 0.44 },
+      { beat: 30, piano: [73], cello: [42], harp: [61], vel: 0.44 },
     ],
   },
   orchard: {
     bpm: 60,
     lengthBeats: 24,
     steps: [
-      { beat: 0, pad: [51, 58, 63], celesta: [75], vel: 0.58 },
+      { beat: 0, pad: [51, 58, 63], cello: [39], celesta: [75], vel: 0.58 },
       { beat: 2, celesta: [79], harp: [63], vel: 0.52 },
-      { beat: 4, celesta: [81], vel: 0.56 },
-      { beat: 6, pad: [48, 55, 60], celesta: [79], piano: [67], vel: 0.54 },
+      { beat: 4, celesta: [82], vel: 0.56 },
+      { beat: 6, pad: [48, 55, 60], cello: [36], celesta: [79], piano: [67], vel: 0.54 },
       { beat: 8, celesta: [75], vel: 0.48 },
       { beat: 10, celesta: [74], harp: [62], vel: 0.46 },
-      { beat: 12, pad: [46, 53, 58], celesta: [70], piano: [65], vel: 0.56 },
+      { beat: 12, pad: [46, 53, 58], cello: [46], celesta: [70], piano: [65], vel: 0.56 },
       { beat: 14, celesta: [74], vel: 0.48 },
       { beat: 16, celesta: [77], vel: 0.54 },
-      { beat: 18, pad: [51, 58, 65], celesta: [75], piano: [63], vel: 0.56 },
-      { beat: 21, celesta: [82], vel: 0.42 },
+      { beat: 18, pad: [51, 58, 65], cello: [39], celesta: [75], piano: [63], vel: 0.56 },
+      { beat: 21, celesta: [80], vel: 0.42 },
     ],
   },
   cathedral: {
     bpm: 50,
     lengthBeats: 32,
     steps: [
-      { beat: 0, pad: [45, 52, 57, 64], cello: [33], bell: [45], vel: 0.68 },
+      { beat: 0, pad: [45, 52, 60, 64], cello: [45], bell: [57], vel: 0.68 },
       { beat: 4, piano: [69], cello: [40], vel: 0.58 },
       { beat: 6, piano: [72], vel: 0.64 },
-      { beat: 8, pad: [41, 48, 53, 60], cello: [41], piano: [71], vel: 0.62 },
+      { beat: 8, pad: [41, 48, 57, 64], cello: [41], piano: [71], vel: 0.62 },
       { beat: 12, piano: [69], cello: [36], vel: 0.52 },
-      { beat: 16, pad: [43, 50, 55, 62], cello: [43], piano: [67], vel: 0.62 },
+      { beat: 16, pad: [43, 52, 57, 62], cello: [43], piano: [67], vel: 0.62 },
       { beat: 18, piano: [69], vel: 0.55 },
       { beat: 20, piano: [71], cello: [38], vel: 0.6 },
-      { beat: 24, pad: [40, 47, 52, 59], cello: [40], bell: [52], piano: [68], vel: 0.6 },
-      { beat: 28, piano: [64], cello: [33], vel: 0.5 },
+      { beat: 24, pad: [40, 47, 55, 62], cello: [40], bell: [52], piano: [68], vel: 0.6 },
+      { beat: 28, piano: [64], cello: [45], vel: 0.5 },
     ],
   },
   battle: {
@@ -170,11 +174,11 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 5, piano: [65], vel: 0.54 },
       { beat: 6, piano: [67], vel: 0.7 },
       { beat: 7, piano: [64], vel: 0.54 },
-      { beat: 8, pad: [46, 53, 58, 62], cello: [34], piano: [46, 62], harp: [58], vel: 0.72 },
+      { beat: 8, pad: [46, 53, 58, 62], cello: [46], piano: [46, 62], harp: [58], vel: 0.72 },
       { beat: 9, piano: [53], vel: 0.5 },
       { beat: 10, piano: [65], vel: 0.68 },
       { beat: 11, piano: [58], vel: 0.5 },
-      { beat: 12, pad: [45, 52, 57], cello: [33], piano: [45, 64], vel: 0.74 },
+      { beat: 12, pad: [45, 52, 57], cello: [45], piano: [45, 64], vel: 0.74 },
       { beat: 13, piano: [61], vel: 0.56 },
       { beat: 14, piano: [64], celesta: [76], vel: 0.66 },
       { beat: 15, piano: [61], vel: 0.5 },
@@ -188,11 +192,11 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 21, piano: [62], vel: 0.55 },
       { beat: 22, piano: [70], harp: [67], vel: 0.72 },
       { beat: 23, piano: [67], vel: 0.56 },
-      { beat: 24, pad: [46, 53, 58, 65], cello: [34], piano: [58, 69], bell: [58], vel: 0.74 },
+      { beat: 24, pad: [46, 53, 58, 65], cello: [46], piano: [58, 69], bell: [58], vel: 0.74 },
       { beat: 25, piano: [62], vel: 0.52 },
       { beat: 26, piano: [67], vel: 0.68 },
       { beat: 27, piano: [65], vel: 0.54 },
-      { beat: 28, pad: [45, 52, 57, 61], cello: [33], piano: [57, 64], vel: 0.76 },
+      { beat: 28, pad: [45, 52, 57, 61], cello: [45], piano: [57, 64], vel: 0.76 },
       { beat: 29, piano: [61], vel: 0.56 },
       { beat: 30, piano: [64, 69], cello: [45], celesta: [76], vel: 0.7 },
       { beat: 31, piano: [61], vel: 0.52 },
@@ -209,7 +213,7 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 3, piano: [69, 81], vel: 0.74 },
       { beat: 4.5, piano: [67], cello: [45], vel: 0.58 },
       { beat: 6, piano: [64, 76], vel: 0.7 },
-      { beat: 8, pad: [46, 53, 58], cello: [34], piano: [58, 70], celesta: [77], vel: 0.74 },
+      { beat: 8, pad: [46, 53, 58], cello: [46], piano: [58, 70], celesta: [77], vel: 0.74 },
       { beat: 10, piano: [62, 74], harp: [53], vel: 0.65 },
       { beat: 12, pad: [48, 55, 60], cello: [36], piano: [60, 72], vel: 0.72 },
       { beat: 14, piano: [64, 76], celesta: [79], vel: 0.66 },
@@ -220,9 +224,9 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 19.5, piano: [65], vel: 0.56 },
       { beat: 20, pad: [46, 50, 55, 60], cello: [43], piano: [67, 79], bell: [55], vel: 0.74 },
       { beat: 22, piano: [70, 82], celesta: [86], vel: 0.72 },
-      { beat: 24, pad: [46, 53, 58, 62], cello: [34], piano: [65], harp: [58], vel: 0.56 },
+      { beat: 24, pad: [46, 53, 58, 62], cello: [46], piano: [65], harp: [58], vel: 0.56 },
       { beat: 26, piano: [62], celesta: [74], vel: 0.52 },
-      { beat: 28, pad: [45, 52, 57, 64], cello: [33], piano: [64, 76], vel: 0.68 },
+      { beat: 28, pad: [45, 52, 57, 64], cello: [45], piano: [64, 76], vel: 0.68 },
       { beat: 29.5, piano: [65], vel: 0.56 },
       { beat: 30.5, piano: [61, 73], cello: [45], vel: 0.64 },
     ],
@@ -237,13 +241,13 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 1, piano: [65], harp: [62], vel: 0.6 },
       { beat: 2, piano: [69, 81], vel: 0.78 },
       { beat: 3, piano: [65], vel: 0.58 },
-      { beat: 4, pad: [46, 53, 58, 65], cello: [34], piano: [67, 79], celesta: [81], vel: 0.8 },
+      { beat: 4, pad: [46, 53, 58, 65], cello: [46], piano: [67, 79], celesta: [81], vel: 0.8 },
       { beat: 5, piano: [62], vel: 0.58 },
       { beat: 6, piano: [65, 77], harp: [58], vel: 0.74 },
       { beat: 7, piano: [62], vel: 0.56 },
       { beat: 8, pad: [48, 55, 60, 67], cello: [36], piano: [64, 76], bell: [60], vel: 0.8 },
       { beat: 10, piano: [67, 79], celesta: [84], vel: 0.74 },
-      { beat: 12, pad: [45, 52, 57, 64], cello: [33], piano: [69, 81], celesta: [85], vel: 0.82 },
+      { beat: 12, pad: [45, 52, 57, 64], cello: [45], piano: [69, 81], celesta: [85], vel: 0.82 },
       { beat: 14, piano: [64, 76], cello: [45], vel: 0.68 },
 
       // Section B (beats 16-31): Cathartic harmonic sweep F -> Gm -> Bb -> A7sus4/A
@@ -255,11 +259,11 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 21, piano: [67], harp: [62], vel: 0.62 },
       { beat: 22, piano: [74, 86], celesta: [86], vel: 0.84 },
       { beat: 23, piano: [70], vel: 0.6 },
-      { beat: 24, pad: [46, 53, 58, 65], cello: [34], piano: [69, 81], bell: [58], vel: 0.8 },
+      { beat: 24, pad: [46, 53, 58, 65], cello: [46], piano: [69, 81], bell: [58], vel: 0.8 },
       { beat: 25, piano: [65], vel: 0.58 },
       { beat: 26, piano: [67, 79], harp: [65], vel: 0.76 },
       { beat: 27, piano: [64], vel: 0.58 },
-      { beat: 28, pad: [45, 52, 57, 64], cello: [33], piano: [64, 76], celesta: [81], vel: 0.78 },
+      { beat: 28, pad: [45, 52, 57, 64], cello: [45], piano: [64, 76], celesta: [81], vel: 0.78 },
       { beat: 29.5, piano: [69], vel: 0.62 },
       { beat: 30.5, piano: [61, 73], cello: [45], bell: [57], vel: 0.74 },
     ],
@@ -269,11 +273,11 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
     lengthBeats: 24,
     steps: [
       // Stripped back: solitary trembling felt piano & quiet dying bell
-      { beat: 0, piano: [62], vel: 0.58 },
+      { beat: 0, piano: [62], pad: [50, 57], padBeats: 9.5, vel: 0.56 },
       { beat: 3, piano: [65], vel: 0.5 },
       { beat: 6, piano: [69], vel: 0.6 },
       { beat: 9, piano: [67], vel: 0.48 },
-      { beat: 12, piano: [64], pad: [50, 57], padBeats: 7.5, vel: 0.52 },
+      { beat: 12, piano: [64], pad: [50, 57], padBeats: 8.5, vel: 0.5 },
       { beat: 16, piano: [62], vel: 0.44 },
       { beat: 20, celesta: [74], bell: [62], vel: 0.36 },
     ],
@@ -287,14 +291,14 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
       { beat: 2, piano: [66], vel: 0.6 },
       { beat: 4, piano: [69], harp: [62], vel: 0.7 },
       { beat: 6, piano: [71], cello: [45], vel: 0.62 },
-      { beat: 8, pad: [47, 54, 59, 66], cello: [35], piano: [69], celesta: [81], vel: 0.66 },
+      { beat: 8, pad: [47, 54, 59, 66], cello: [47], piano: [69], celesta: [81], vel: 0.66 },
       { beat: 10, piano: [66], harp: [59], vel: 0.58 },
       { beat: 12, pad: [43, 50, 55, 62], cello: [43], piano: [67], vel: 0.64 },
       { beat: 14, piano: [66], vel: 0.56 },
       { beat: 16, piano: [64], celesta: [76], vel: 0.62 },
-      { beat: 18, pad: [45, 52, 57, 64], cello: [33], piano: [64], harp: [57], vel: 0.62 },
-      { beat: 20, piano: [66], celesta: [78], vel: 0.64 },
-      { beat: 22, piano: [69], cello: [45], vel: 0.58 },
+      { beat: 18, pad: [45, 52, 57, 64], cello: [45], piano: [64], harp: [57], vel: 0.62 },
+      { beat: 20, piano: [67], celesta: [79], vel: 0.64 },
+      { beat: 22, piano: [73], cello: [45], vel: 0.58 },
     ],
   },
 };
@@ -314,15 +318,15 @@ interface VoiceConfig {
 }
 
 const VOICES: Record<VoiceId, VoiceConfig> = {
-  nio: { baseFreq: 312, variance: 42, wave: 'triangle', filterFreq: 1320, filterQ: 1.1, duration: 0.056, gain: 0.1, pitchGlide: 1.035 },
-  auren: { baseFreq: 218, variance: 28, wave: 'sine', filterFreq: 1050, filterQ: 1.0, duration: 0.085, gain: 0.105, harmonics: true, pitchGlide: 0.985 },
+  nio: { baseFreq: 312, variance: 42, wave: 'triangle', filterFreq: 960, filterQ: 0.9, duration: 0.056, gain: 0.1, pitchGlide: 1.035 },
+  auren: { baseFreq: 218, variance: 28, wave: 'sine', filterFreq: 720, filterQ: 0.9, duration: 0.085, gain: 0.105, harmonics: true, pitchGlide: 0.985 },
   maren: { baseFreq: 152, variance: 18, wave: 'triangle', filterFreq: 490, filterQ: 0.95, duration: 0.068, gain: 0.105, warmSub: true, pitchGlide: 0.96 },
-  pip: { baseFreq: 465, variance: 74, wave: 'sine', filterFreq: 1750, filterQ: 1.1, duration: 0.046, gain: 0.088, pitchGlide: 1.09 },
-  talia: { baseFreq: 370, variance: 48, wave: 'sine', filterFreq: 1580, filterQ: 1.05, duration: 0.065, gain: 0.095, harmonics: true, pitchGlide: 1.025 },
-  corin: { baseFreq: 245, variance: 32, wave: 'triangle', filterFreq: 940, filterQ: 1.05, duration: 0.054, gain: 0.098, pitchGlide: 0.975 },
-  sable: { baseFreq: 410, variance: 64, wave: 'triangle', filterFreq: 1760, filterQ: 1.15, duration: 0.044, gain: 0.09, pitchGlide: 1.05 },
+  pip: { baseFreq: 465, variance: 74, wave: 'sine', filterFreq: 1350, filterQ: 0.95, duration: 0.046, gain: 0.088, pitchGlide: 1.09 },
+  talia: { baseFreq: 370, variance: 48, wave: 'sine', filterFreq: 1100, filterQ: 0.9, duration: 0.065, gain: 0.095, harmonics: true, pitchGlide: 1.025 },
+  corin: { baseFreq: 245, variance: 32, wave: 'triangle', filterFreq: 760, filterQ: 0.9, duration: 0.054, gain: 0.098, pitchGlide: 0.975 },
+  sable: { baseFreq: 410, variance: 64, wave: 'triangle', filterFreq: 1200, filterQ: 0.95, duration: 0.044, gain: 0.09, pitchGlide: 1.05 },
   orin: { baseFreq: 174, variance: 22, wave: 'triangle', filterFreq: 600, filterQ: 0.95, duration: 0.08, gain: 0.102, harmonics: true, warmSub: true, pitchGlide: 0.97 },
-  spirit: { baseFreq: 282, variance: 56, wave: 'sine', filterFreq: 1420, filterQ: 1.2, duration: 0.096, gain: 0.095, harmonics: true, pitchGlide: 1.07 },
+  spirit: { baseFreq: 282, variance: 56, wave: 'sine', filterFreq: 920, filterQ: 1.0, duration: 0.096, gain: 0.095, harmonics: true, pitchGlide: 1.07 },
   narrator: { baseFreq: 182, variance: 11, wave: 'sine', filterFreq: 540, filterQ: 0.8, duration: 0.036, gain: 0.062, feltTick: true, pitchGlide: 0.975 },
 };
 
@@ -349,10 +353,13 @@ export class AudioEngine {
   private ambienceFilter: BiquadFilterNode | null = null;
   private ambienceLocalGain: GainNode | null = null;
   private ambienceLfo: OscillatorNode | null = null;
+  private ambienceLfo2: OscillatorNode | null = null;
   private ambienceLfoGain: GainNode | null = null;
+  private ambienceLfo2Gain: GainNode | null = null;
   private hearthCrackleTimer: number | null = null;
 
   private lastBlipTime = 0;
+  private stepParity = 0;
   private lifecycleBound = false;
 
   constructor(settings: SettingsState) {
@@ -403,15 +410,40 @@ export class AudioEngine {
   }
 
   public unlock(): void {
+    if (this.ctx && this.ctx.state === 'running') {
+      if (this.nextTickTime < this.ctx.currentTime - 0.1 || this.nextTickTime > this.ctx.currentTime + 1.5) {
+        this.nextTickTime = this.ctx.currentTime + 0.05;
+      }
+      return;
+    }
+
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
 
+      this.ctx.addEventListener('statechange', () => {
+        if (!this.ctx) return;
+        const st = this.ctx.state as string;
+        if (st === 'running') {
+          if (this.nextTickTime < this.ctx.currentTime - 0.1 || this.nextTickTime > this.ctx.currentTime + 1.5) {
+            this.nextTickTime = this.ctx.currentTime + 0.05;
+          }
+          this.tickMusic();
+        }
+      });
+
       const compressor = this.ctx.createDynamicsCompressor();
       compressor.threshold.value = -16;
       compressor.knee.value = 18;
       compressor.ratio.value = 4;
+
+      const limiter = this.ctx.createDynamicsCompressor();
+      limiter.threshold.value = -1.5;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.08;
 
       this.masterGain = this.ctx.createGain();
       this.musicGain = this.ctx.createGain();
@@ -420,14 +452,17 @@ export class AudioEngine {
       this.sfxGain = this.ctx.createGain();
       this.ambienceGain = this.ctx.createGain();
 
-      // Warm 1-pole lowpass damped 1.8s concert hall impulse
+      // Warm 1-pole lowpass damped 1.8s concert hall impulse + 130 Hz reverb clarity HPF
       this.reverbNode = this.createHallReverb(this.ctx, 1.8, 2.55);
-      this.musicReverbSend = this.ctx.createGain();
-      this.musicReverbSend.gain.value = 0.36;
-      this.sfxReverbSend = this.ctx.createGain();
-      this.sfxReverbSend.gain.value = this.settings.sfxVolume * 0.26;
+      const reverbHpf = this.ctx.createBiquadFilter();
+      reverbHpf.type = 'highpass';
+      reverbHpf.frequency.value = 130;
 
-      // Pre-allocate short reusable noise buffer for tactile SFX (footsteps, dash, crackle)
+      this.musicReverbSend = this.ctx.createGain();
+      this.musicReverbSend.gain.value = 0.3;
+      this.sfxReverbSend = this.ctx.createGain();
+      this.sfxReverbSend.gain.value = this.settings.sfxVolume * 0.24;
+
       this.noiseBuffer = this.createNoiseBuffer(this.ctx, 0.5);
 
       this.activeThemeBus.connect(this.musicGain);
@@ -438,10 +473,12 @@ export class AudioEngine {
       this.sfxGain.connect(compressor);
       this.sfxReverbSend.connect(this.reverbNode);
 
-      this.reverbNode.connect(compressor);
+      this.reverbNode.connect(reverbHpf);
+      reverbHpf.connect(compressor);
       this.ambienceGain.connect(compressor);
 
-      compressor.connect(this.masterGain);
+      compressor.connect(limiter);
+      limiter.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
 
       this.applyVolumes();
@@ -453,14 +490,14 @@ export class AudioEngine {
       }
     }
 
-    // Mobile iOS Safari / Android Chrome strict unlock:
-    // Resume synchronously inside gesture, reset scheduler on resolve, AND fire a 1-sample silent buffer!
     try {
       this.ctx
         .resume()
         .then(() => {
           if (!this.ctx) return;
-          this.nextTickTime = this.ctx.currentTime + 0.05;
+          if (this.nextTickTime < this.ctx.currentTime - 0.1 || this.nextTickTime > this.ctx.currentTime + 1.5) {
+            this.nextTickTime = this.ctx.currentTime + 0.05;
+          }
           this.tickMusic();
         })
         .catch(() => {});
@@ -470,11 +507,6 @@ export class AudioEngine {
       silentSrc.buffer = silentBuf;
       silentSrc.connect(this.ctx.destination);
       silentSrc.start(0);
-
-      if (this.nextTickTime < this.ctx.currentTime - 0.25) {
-        this.nextTickTime = this.ctx.currentTime + 0.06;
-      }
-      window.setTimeout(() => this.tickMusic(), 30);
     } catch {
       // ignore
     }
@@ -547,22 +579,33 @@ export class AudioEngine {
     return convolver;
   }
 
-  public setTheme(theme: MusicThemeId): void {
+  public setTheme(theme: MusicThemeId, preservePhase = false): void {
     if (this.currentTheme === theme) return;
     const prevTheme = this.currentTheme;
     this.currentTheme = theme;
-    this.beatCursor = 0;
+    if (!preservePhase || theme === 'silent') {
+      this.beatCursor = 0;
+    } else {
+      const score = SCORES[theme];
+      if (score) {
+        this.beatCursor = this.beatCursor % (score.lengthBeats * 2);
+      }
+    }
 
     if (!this.ctx || !this.musicGain) return;
     const now = this.ctx.currentTime;
 
-    // Smoothly fade out the outgoing theme bus (0.28s) so old 6s string pads never clash with the new key!
     if (this.activeThemeBus) {
       const oldBus = this.activeThemeBus;
       try {
-        oldBus.gain.cancelScheduledValues(now);
-        oldBus.gain.setValueAtTime(Math.max(0.0001, oldBus.gain.value), now);
-        oldBus.gain.linearRampToValueAtTime(0.0001, now + 0.28);
+        const param = oldBus.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => void };
+        if (typeof param.cancelAndHoldAtTime === 'function') {
+          param.cancelAndHoldAtTime(now);
+        } else {
+          param.cancelScheduledValues(now);
+          param.setValueAtTime(Math.max(0.0001, param.value), now);
+        }
+        oldBus.gain.linearRampToValueAtTime(0.0001, now + 0.85);
       } catch {
         // ignore
       }
@@ -572,20 +615,23 @@ export class AudioEngine {
         } catch {
           // ignore
         }
-      }, 450);
+      }, 1600);
     }
 
-    // Create fresh bus for incoming theme and smoothly fade in (0.45s)
     const newBus = this.ctx.createGain();
     const hadAudio = prevTheme !== 'silent';
-    const fadeInStart = hadAudio ? now + 0.18 : now;
+    const fadeInStart = hadAudio ? now + 0.14 : now;
     newBus.gain.setValueAtTime(0.0001, now);
     newBus.gain.setValueAtTime(0.0001, fadeInStart);
-    newBus.gain.linearRampToValueAtTime(1.0, fadeInStart + 0.45);
+    newBus.gain.linearRampToValueAtTime(1.0, fadeInStart + 0.95);
     newBus.connect(this.musicGain);
     this.activeThemeBus = newBus;
 
-    this.nextTickTime = hadAudio ? now + 0.28 : now + 0.08;
+    if (!preservePhase) {
+      this.nextTickTime = hadAudio ? now + 0.22 : now + 0.08;
+    } else if (this.nextTickTime < now) {
+      this.nextTickTime = now + 0.04;
+    }
   }
 
   public setAmbience(type: AmbienceType): void {
@@ -599,36 +645,56 @@ export class AudioEngine {
       const oldGain = this.ambienceLocalGain;
       const oldSrc = this.ambienceNode;
       const oldLfo = this.ambienceLfo;
+      const oldLfo2 = this.ambienceLfo2;
       const oldLfoGain = this.ambienceLfoGain;
-      oldGain.gain.setTargetAtTime(0.0001, now, 0.45);
+      const oldLfo2Gain = this.ambienceLfo2Gain;
+      try {
+        const param = oldGain.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => void };
+        if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
+        else {
+          param.cancelScheduledValues(now);
+          param.setValueAtTime(Math.max(0.0001, param.value), now);
+        }
+        oldGain.gain.linearRampToValueAtTime(0.0001, now + 1.05);
+        oldSrc?.stop(now + 1.12);
+        oldLfo?.stop(now + 1.12);
+        oldLfo2?.stop(now + 1.12);
+      } catch {
+        // ignore
+      }
       window.setTimeout(() => {
         try {
-          oldSrc?.stop();
           oldSrc?.disconnect();
-          oldLfo?.stop();
           oldLfo?.disconnect();
+          oldLfo2?.disconnect();
           oldLfoGain?.disconnect();
+          oldLfo2Gain?.disconnect();
+          oldGain.disconnect();
         } catch {
           // ignore
         }
-      }, 1500);
+      }, 1350);
       this.ambienceLocalGain = null;
       this.ambienceNode = null;
       this.ambienceFilter = null;
       this.ambienceLfo = null;
+      this.ambienceLfo2 = null;
       this.ambienceLfoGain = null;
+      this.ambienceLfo2Gain = null;
     }
 
-    if (type === 'none' || type === 'quiet') return;
+    if (type === 'none') return;
 
-    // Create looping pink-ish noise buffer
+    // Seamless looping pink-ish noise buffer with equal-power loop seam crossfade
     const sr = this.ctx.sampleRate;
     const len = sr * 4;
+    const xfade = Math.floor(sr * 0.25);
     const buf = this.ctx.createBuffer(2, len, sr);
     for (let ch = 0; ch < 2; ch++) {
       const out = buf.getChannelData(ch);
+      const raw = new Float32Array(len + xfade);
       let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < len; i++) {
+      for (let i = 0; i < raw.length; i++) {
         const white = Math.random() * 2 - 1;
         b0 = 0.99886 * b0 + white * 0.0555179;
         b1 = 0.99332 * b1 + white * 0.0750759;
@@ -636,8 +702,17 @@ export class AudioEngine {
         b3 = 0.86650 * b3 + white * 0.3104856;
         b4 = 0.55000 * b4 + white * 0.5329522;
         b5 = -0.7616 * b5 - white * 0.0168980;
-        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
+        raw[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
         b6 = white * 0.115926;
+      }
+      for (let i = 0; i < len; i++) {
+        if (i < xfade) {
+          const wIn = Math.sin((i / xfade) * Math.PI * 0.5);
+          const wOut = Math.cos((i / xfade) * Math.PI * 0.5);
+          out[i] = raw[i] * wIn + raw[len + i] * wOut;
+        } else {
+          out[i] = raw[i];
+        }
       }
     }
 
@@ -649,14 +724,24 @@ export class AudioEngine {
     const localGain = this.ctx.createGain();
     localGain.gain.setValueAtTime(0.0001, now);
 
-    // Slow 0.12 Hz organic LFO modulating ambienceFilter.frequency so waves/wind roll naturally
     const lfo = this.ctx.createOscillator();
     const lfoGain = this.ctx.createGain();
     lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(0.12, now);
+    lfo.frequency.setValueAtTime(0.11, now);
+
+    const lfo2 = this.ctx.createOscillator();
+    const lfo2Gain = this.ctx.createGain();
+    lfo2.type = 'sine';
+    lfo2.frequency.setValueAtTime(0.047, now);
 
     let lfoDepth = 140;
-    if (type === 'rain') {
+    if (type === 'quiet') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 260;
+      filter.Q.value = 0.5;
+      lfoDepth = 35;
+      localGain.gain.setTargetAtTime(0.08, now, 1.0);
+    } else if (type === 'rain') {
       filter.type = 'bandpass';
       filter.frequency.value = 1120;
       filter.Q.value = 0.65;
@@ -688,9 +773,12 @@ export class AudioEngine {
       localGain.gain.setTargetAtTime(0.4, now, 0.9);
     }
 
-    lfoGain.gain.setValueAtTime(lfoDepth, now);
+    lfoGain.gain.setValueAtTime(lfoDepth * 0.65, now);
+    lfo2Gain.gain.setValueAtTime(lfoDepth * 0.45, now);
     lfo.connect(lfoGain);
+    lfo2.connect(lfo2Gain);
     lfoGain.connect(filter.frequency);
+    lfo2Gain.connect(filter.frequency);
 
     src.connect(filter);
     filter.connect(localGain);
@@ -698,12 +786,15 @@ export class AudioEngine {
 
     src.start(now);
     lfo.start(now);
+    lfo2.start(now);
 
     this.ambienceNode = src;
     this.ambienceFilter = filter;
     this.ambienceLocalGain = localGain;
     this.ambienceLfo = lfo;
+    this.ambienceLfo2 = lfo2;
     this.ambienceLfoGain = lfoGain;
+    this.ambienceLfo2Gain = lfo2Gain;
 
     if (type === 'hearth') {
       this.scheduleHearthCrackle(localGain);
@@ -797,6 +888,7 @@ export class AudioEngine {
 
   private tickMusic(): void {
     if (!this.ctx || !this.musicGain || this.ctx.state !== 'running') return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     if (this.currentTheme === 'silent') return;
 
     const score = SCORES[this.currentTheme];
@@ -816,7 +908,6 @@ export class AudioEngine {
       for (const step of score.steps) {
         if (Math.abs(step.beat - currentBeat) < 0.01) {
           const vel = step.vel ?? 0.6;
-          // Subtle humanizing timing & velocity micro-variation
           const jitter = (Math.random() - 0.5) * 0.014;
           const t = Math.max(this.ctx.currentTime + 0.01, this.nextTickTime + jitter);
 
@@ -836,18 +927,16 @@ export class AudioEngine {
             );
           }
           if (step.pad) {
-            // Seamless legato chord duration (+1.2 beats overlap) with zero 1-beat harmonic drop-outs!
-            const padBeats = step.padBeats ?? this.getSustainedBeatSpan(score, currentBeat, 'pad', 9.5) + 1.2;
+            const padBeats = step.padBeats ?? this.getSustainedBeatSpan(score, currentBeat, 'pad', 9.5) + 0.85;
             this.playStringPad(step.pad, secondsPerBeat * padBeats, vel * 0.44, t);
           }
           if (step.cello) {
-            const celloBeats = step.celloBeats ?? this.getSustainedBeatSpan(score, currentBeat, 'cello', 8.5) + 0.55;
+            const celloBeats = step.celloBeats ?? this.getSustainedBeatSpan(score, currentBeat, 'cello', 8.5) + 0.12;
             step.cello.forEach((m) =>
               this.playCello(m, secondsPerBeat * celloBeats, vel * 0.66, t)
             );
           }
           if (step.bell) {
-            // Musical bells route cleanly to the music bus (not sfxGain!)
             step.bell.forEach((m) => this.playBellTone(m, 5.2, vel * 0.42, t, 'music'));
           }
         }
@@ -873,11 +962,11 @@ export class AudioEngine {
     osc2.frequency.setValueAtTime(freq * 2, time);
     osc3.frequency.setValueAtTime(freq * 3, time);
 
-    // Intimate felt-piano hammer brightness rolloff
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(Math.min(2350, freq * 4.8), time);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(280, freq * 1.25), time + duration * 0.72);
+    const openFreq = Math.min(2600, freq * (3.2 + velocity * 2.8));
+    filter.frequency.setValueAtTime(openFreq, time);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 1.4), time + duration * 0.72);
     filter.Q.value = 0.55;
 
     const gain = this.ctx.createGain();
@@ -1051,36 +1140,42 @@ export class AudioEngine {
     if (!this.ctx || !dest) return;
     const perNoteVel = (velocity * 0.14) / Math.max(1, midis.length);
 
-    for (const midi of midis) {
+    // Shared warm breathing lowpass filter across the chord keeps mobile DSP light
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 0.75;
+    filter.frequency.setValueAtTime(380, time);
+    filter.frequency.linearRampToValueAtTime(840, time + duration * 0.48);
+    filter.frequency.linearRampToValueAtTime(420, time + duration);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(perNoteVel * midis.length, time + duration * 0.32);
+    gain.gain.setValueAtTime(perNoteVel * midis.length, time + duration * 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+    filter.connect(gain);
+    gain.connect(dest);
+
+    midis.forEach((midi, idx) => {
+      if (!this.ctx) return;
       const freq = midiToFreq(midi);
-      for (const detune of [-5.5, 5.5]) {
-        const osc = this.ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, time);
-        osc.detune.setValueAtTime(detune, time);
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, time);
+      osc.detune.setValueAtTime(idx % 2 === 0 ? -4.5 : 4.5, time);
+      osc.connect(filter);
+      osc.start(time);
+      osc.stop(time + duration + 0.12);
+    });
+  }
 
-        // Gentle breathing lowpass filter swell (380 Hz -> 820 Hz -> 420 Hz)
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.Q.value = 0.78;
-        filter.frequency.setValueAtTime(380, time);
-        filter.frequency.linearRampToValueAtTime(820, time + duration * 0.48);
-        filter.frequency.linearRampToValueAtTime(420, time + duration);
-
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.0001, time);
-        gain.gain.linearRampToValueAtTime(perNoteVel, time + duration * 0.32);
-        gain.gain.setValueAtTime(perNoteVel, time + duration * 0.7);
-        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(dest);
-
-        osc.start(time);
-        osc.stop(time + duration + 0.12);
-      }
-    }
+  public playBellChord(midis: number[], staggerSec = 0.19, duration = 4.8, velocity = 0.52): void {
+    if (!this.ctx) return;
+    const base = this.ctx.currentTime + 0.015;
+    midis.forEach((m, idx) => {
+      this.playBellTone(m, duration, velocity, base + idx * staggerSec, 'sfx');
+    });
   }
 
   public playBellTone(
@@ -1133,7 +1228,7 @@ export class AudioEngine {
           ? 0.056
           : 0.044;
     if (now - this.lastBlipTime < minSpacing) return;
-    if (/[\s.!?;:'"()\-, …]/.test(char)) return;
+    if (/[\s.!?;:'"()\-,…\u2014\u2013]/.test(char)) return;
     this.lastBlipTime = now;
 
     const cfg = VOICES[voice] ?? VOICES.narrator;
@@ -1175,11 +1270,11 @@ export class AudioEngine {
     osc.frequency.setValueAtTime(freq, now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * (cfg.pitchGlide ?? 1) * moodGlideMul), now + dur);
 
-    // Warm formant shaping (lowpass on narrator/warm voices, soft bandpass on lyrical voices)
+    // Smooth warm lowpass shaping so sine/triangle fundamentals never attenuate
     const filter = this.ctx.createBiquadFilter();
-    filter.type = cfg.feltTick || cfg.warmSub ? 'lowpass' : 'bandpass';
+    filter.type = 'lowpass';
     filter.frequency.setValueAtTime(cfg.filterFreq * vowelFilterMul * moodFilterMul, now);
-    filter.Q.value = cfg.filterQ ?? 1.1;
+    filter.Q.value = cfg.filterQ ?? 0.9;
 
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(0.0008, now);
@@ -1189,8 +1284,13 @@ export class AudioEngine {
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(this.sfxGain);
+    if ((voice === 'auren' || voice === 'spirit') && this.sfxReverbSend) {
+      const voiceRev = this.ctx.createGain();
+      voiceRev.gain.value = 0.12;
+      gain.connect(voiceRev);
+      voiceRev.connect(this.sfxReverbSend);
+    }
 
-    // Warm resonant chest sub for grounded characters (Maren, Orin)
     if (cfg.warmSub) {
       const subOsc = this.ctx.createOscillator();
       const subGain = this.ctx.createGain();
@@ -1205,17 +1305,16 @@ export class AudioEngine {
       subOsc.stop(now + dur * 1.15);
     }
 
-    // Soft airy fifth overtone for luminous voices (Auren, Talia, Orin, Spirit)
     if (cfg.harmonics) {
       const hOsc = this.ctx.createOscillator();
       const hGain = this.ctx.createGain();
       hOsc.type = 'sine';
       hOsc.frequency.setValueAtTime(freq * 1.5, now);
       hGain.gain.setValueAtTime(0.0008, now);
-      hGain.gain.linearRampToValueAtTime(peakGain * 0.3, now + 0.01);
+      hGain.gain.linearRampToValueAtTime(peakGain * 0.28, now + 0.01);
       hGain.gain.exponentialRampToValueAtTime(0.0006, now + dur * 1.18);
       hOsc.connect(hGain);
-      hGain.connect(this.sfxGain);
+      hGain.connect(filter);
       hOsc.start(now);
       hOsc.stop(now + dur * 1.24);
     }
@@ -1271,9 +1370,16 @@ export class AudioEngine {
       return;
     }
 
-    if (kind === 'shard' || kind === 'puzzle_ok') {
+    if (kind === 'shard') {
       [62, 69, 74, 81].forEach((m, i) => {
         this.playCelesta(m, 2.2, 0.72, now + i * 0.09, 'sfx');
+      });
+      return;
+    }
+
+    if (kind === 'puzzle_ok') {
+      [50, 57, 62, 66, 74].forEach((m, i) => {
+        this.playCelesta(m, 2.6, 0.56, now + i * 0.075, 'sfx');
       });
       return;
     }
@@ -1381,7 +1487,8 @@ export class AudioEngine {
         thumpLp.type = 'lowpass';
         thumpLp.frequency.setValueAtTime(340, now);
         const thumpG = this.ctx.createGain();
-        thumpG.gain.setValueAtTime(0.11, now);
+        thumpG.gain.setValueAtTime(0.0008, now);
+        thumpG.gain.linearRampToValueAtTime(0.11, now + 0.004);
         thumpG.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
         thumpN.connect(thumpLp);
         thumpLp.connect(thumpG);
@@ -1460,7 +1567,8 @@ export class AudioEngine {
       case 'ui_hover': {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(520, now);
-        gain.gain.setValueAtTime(0.032, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.032, now + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.042);
         break;
       }
@@ -1468,7 +1576,8 @@ export class AudioEngine {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(440, now);
         osc.frequency.exponentialRampToValueAtTime(660, now + 0.09);
-        gain.gain.setValueAtTime(0.085, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.085, now + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
         break;
       }
@@ -1476,16 +1585,20 @@ export class AudioEngine {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(340, now);
         osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
-        gain.gain.setValueAtTime(0.17, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.17, now + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+        if (this.sfxReverbSend) gain.connect(this.sfxReverbSend);
         break;
       }
       case 'crit': {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(587, now);
         osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
-        gain.gain.setValueAtTime(0.19, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.19, now + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+        if (this.sfxReverbSend) gain.connect(this.sfxReverbSend);
         this.playBellTone(74, 1.5, 0.35, now, 'sfx');
         break;
       }
@@ -1493,7 +1606,8 @@ export class AudioEngine {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(392, now);
         osc.frequency.exponentialRampToValueAtTime(587, now + 0.25);
-        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.35);
         if (this.sfxReverbSend) gain.connect(this.sfxReverbSend);
         break;
@@ -1502,7 +1616,8 @@ export class AudioEngine {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(659, now);
         osc.frequency.exponentialRampToValueAtTime(987, now + 0.14);
-        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
         if (this.sfxReverbSend) gain.connect(this.sfxReverbSend);
         break;
@@ -1511,7 +1626,8 @@ export class AudioEngine {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(196, now);
         osc.frequency.exponentialRampToValueAtTime(146, now + 0.25);
-        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
         break;
       }
@@ -1525,6 +1641,8 @@ export class AudioEngine {
 
   private playFootstep(surface: 'stone' | 'wood' | 'water' | 'marsh' | 'glass', now: number): void {
     if (!this.ctx || !this.sfxGain) return;
+    this.stepParity = 1 - this.stepParity;
+    const altPitch = this.stepParity === 0 ? 1.035 : 0.965;
 
     if (surface === 'water') {
       // Airy 1900-2800 Hz droplet splash + soft watery ripple
@@ -1645,8 +1763,8 @@ export class AudioEngine {
       const lp = this.ctx.createBiquadFilter();
       const mGain = this.ctx.createGain();
       mudThud.type = 'sine';
-      mudThud.frequency.setValueAtTime(74 + Math.random() * 14, now);
-      mudThud.frequency.exponentialRampToValueAtTime(36, now + 0.058);
+      mudThud.frequency.setValueAtTime((92 + Math.random() * 14) * altPitch, now);
+      mudThud.frequency.exponentialRampToValueAtTime(52, now + 0.058);
       lp.type = 'lowpass';
       lp.frequency.setValueAtTime(145, now);
       mGain.gain.setValueAtTime(0.0008, now);
@@ -1733,8 +1851,8 @@ export class AudioEngine {
     const thudLp = this.ctx.createBiquadFilter();
     const thudGain = this.ctx.createGain();
     thud.type = 'triangle';
-    thud.frequency.setValueAtTime(88 + Math.random() * 18, now);
-    thud.frequency.exponentialRampToValueAtTime(42, now + 0.045);
+    thud.frequency.setValueAtTime((98 + Math.random() * 16) * altPitch, now);
+    thud.frequency.exponentialRampToValueAtTime(52, now + 0.045);
     thudLp.type = 'lowpass';
     thudLp.frequency.setValueAtTime(180, now);
     thudGain.gain.setValueAtTime(0.001, now);

@@ -1,6 +1,6 @@
 import { LORE_NODES, SHARD_MEMORIES } from '../data/lore';
 import { getTasks } from '../data/tasks';
-import { REGION_ORDER, ROOMS } from '../data/world';
+import { ROOMS } from '../data/world';
 import { BattleEngine } from '../engine/BattleEngine';
 import { drawPortrait } from '../engine/PortraitRenderer';
 import { PrologueSlide } from '../engine/PrologueScene';
@@ -41,7 +41,7 @@ export interface UIHooks {
   onTalkAuren: () => void;
   onInteract: () => void;
   onOpenModal: (modal: ModalKind) => void;
-  onUpdateSettings: (s: SettingsState) => void;
+  onUpdateSettings: (s: SettingsState, persist?: boolean) => void;
   onAdvanceDialogue: () => void;
   onChooseDialogue: (choice: DialogueChoice) => void;
   onReturnTitle: () => void;
@@ -158,11 +158,14 @@ export class UIManager {
 
   private portraitCanvas: HTMLCanvasElement | null = null;
   private activeDialogueLine: DialogueLine | null = null;
+  private dialogueChoicesShownKey = '';
   private selectedLoreId: string = LORE_NODES[0].id;
   private memoriesTab: 'endings' | 'music' = 'endings';
   private pendingPulse: 'bell' | 'shard' | 'lore' | null = null;
   private bannerTimeout: number | null = null;
   private battleHudBuilt = false;
+  private isTouchCached = false;
+  private lastFocusedEl: HTMLElement | null = null;
 
   constructor(root: HTMLElement, hooks: UIHooks) {
     this.root = root;
@@ -285,6 +288,7 @@ export class UIManager {
     menuItems.push({ id: 'btn-controls', label: 'Controls & Credits', secondary: true });
 
     const safeIdx = Math.max(0, Math.min(menuItems.length - 1, opts.selectedIdx));
+    const prevFocusId = document.activeElement instanceof HTMLElement ? document.activeElement.id : '';
 
     this.mainLayerEl.innerHTML = `
       <div class="title-screen ${opts.isDawnSky ? 'dawn-sky' : ''}">
@@ -360,6 +364,9 @@ export class UIManager {
     this.mainLayerEl.querySelector('#btn-controls')?.addEventListener('click', () => {
       this.hooks.onOpenModal('controls');
     });
+    if (prevFocusId === 'btn-title-mute' || prevFocusId === 'btn-title-sky') {
+      (this.mainLayerEl.querySelector(`#${prevFocusId}`) as HTMLElement | null)?.focus();
+    }
   }
 
   public updateTitleSelection(selectedIdx: number): void {
@@ -474,8 +481,8 @@ export class UIManager {
             </div>
           </div>
 
-          <button class="hud-task-card" id="hud-task-open" title="View All Tasks & Map">
-            <div class="hud-task-kicker">${ICONS.diamond} <span>Task</span></div>
+          <button class="hud-task-card" id="hud-task-open" title="View Current Focus & Map">
+            <div class="hud-task-kicker">${ICONS.diamond} <span>Focus</span></div>
             <div class="hud-task-title">${this.esc(tasks.currentMain.title)}</div>
           </button>
         </div>
@@ -483,21 +490,21 @@ export class UIManager {
         <div class="hud-actions">
           ${
             !state.epilogueMode
-              ? `<button class="hud-btn ${soulSight ? 'active-soul' : ''}" id="hud-soul" title="Toggle Soul Sight">
+              ? `<button class="hud-btn ${soulSight ? 'active-soul' : ''}" id="hud-soul" title="Toggle Soul Sight" aria-label="Toggle Soul Sight">
                   ${ICONS.eye}<span>Soul Sight</span>${showTouch ? '' : '<kbd>Q</kbd>'}
                 </button>`
               : ''
           }
-          <button class="hud-btn" id="hud-talk" title="Speak with Companion">
+          <button class="hud-btn" id="hud-talk" title="Speak with Companion" aria-label="Speak with Companion">
             ${ICONS.flame}<span>${state.epilogueMode ? 'Reflect' : 'Auren'}</span>${showTouch ? '' : '<kbd>T</kbd>'}
           </button>
-          <button class="hud-btn" id="hud-journal" title="Constellation Journal">
+          <button class="hud-btn" id="hud-journal" title="Constellation Journal (${state.loreUnlocked.length}/16)" aria-label="Constellation Journal">
             ${ICONS.constellation}<span>${state.loreUnlocked.length}/16</span>${showTouch ? '' : '<kbd>J</kbd>'}
           </button>
-          <button class="hud-btn" id="hud-map" title="Tasks & Map">
-            ${ICONS.compass}<span>Tasks</span>${showTouch ? '' : '<kbd>M</kbd>'}
+          <button class="hud-btn" id="hud-map" title="Map & Current Focus" aria-label="Map and Current Focus">
+            ${ICONS.compass}<span>Map</span>${showTouch ? '' : '<kbd>M</kbd>'}
           </button>
-          <button class="hud-btn icon-only" id="hud-pause" title="Menu">
+          <button class="hud-btn icon-only" id="hud-pause" title="Pause Menu" aria-label="Pause Menu">
             ${ICONS.menu}
           </button>
         </div>
@@ -523,59 +530,83 @@ export class UIManager {
     this.setTouchControlsVisible(false);
     this.updateInteractPrompt(null, false);
     this.activeDialogueLine = line;
+
     let box = this.mainLayerEl.querySelector('.dialogue-frame') as HTMLDivElement | null;
     if (!box) {
       box = document.createElement('div');
       box.className = 'dialogue-frame';
+      box.innerHTML = `
+        <div class="dialogue-nameplate" id="dlg-speaker"></div>
+        <div class="dialogue-inner">
+          <div class="dialogue-portrait-wrap">
+            <canvas id="dialogue-portrait" width="96" height="96"></canvas>
+          </div>
+          <div class="dialogue-content">
+            <div class="dialogue-text" id="dlg-text"></div>
+            <div class="dialogue-choices" id="dlg-choices" style="display:none;"></div>
+            <div class="dialogue-continue" id="dlg-continue" style="display:none;"><span>Continue</span>${ICONS.chevronDown}</div>
+          </div>
+        </div>
+      `;
       this.mainLayerEl.appendChild(box);
       box.addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('button')) return;
         this.hooks.onAdvanceDialogue();
       });
+      this.dialogueChoicesShownKey = '';
     }
+
+    const spkEl = box.querySelector('#dlg-speaker') as HTMLElement | null;
+    if (spkEl && spkEl.textContent !== line.speaker) spkEl.textContent = line.speaker;
+
+    const txtEl = box.querySelector('#dlg-text') as HTMLElement | null;
+    if (txtEl) {
+      txtEl.className = `dialogue-text ${line.effect === 'whisper' ? 'whisper' : ''}`;
+      if (txtEl.textContent !== shownText) txtEl.textContent = shownText;
+    }
+
+    this.portraitCanvas = box.querySelector('#dialogue-portrait');
 
     const availableChoices = (line.choices ?? []).filter((c) => !c.condition || c.condition(state));
     const showChoices = isFinished && availableChoices.length > 0;
+    const choicesEl = box.querySelector('#dlg-choices') as HTMLElement | null;
+    const contEl = box.querySelector('#dlg-continue') as HTMLElement | null;
 
-    box.innerHTML = `
-      <div class="dialogue-nameplate">${this.esc(line.speaker)}</div>
-      <div class="dialogue-inner">
-        <div class="dialogue-portrait-wrap">
-          <canvas id="dialogue-portrait" width="96" height="96"></canvas>
-        </div>
-        <div class="dialogue-content">
-          <div class="dialogue-text ${line.effect === 'whisper' ? 'whisper' : ''}">${this.esc(shownText)}</div>
-          ${
-            showChoices
-              ? `<div class="dialogue-choices">${availableChoices
-                  .map(
-                    (c, idx) =>
-                      `<button class="dialogue-choice-btn ${idx === selectedChoice ? 'selected' : ''}" data-idx="${idx}"><span class="choice-dia">${ICONS.diamond}</span>${this.esc(
-                        c.text
-                      )}</button>`
-                  )
-                  .join('')}</div>`
-              : isFinished
-              ? `<div class="dialogue-continue"><span>Continue</span>${ICONS.chevronDown}</div>`
-              : ''
-          }
-        </div>
-      </div>
-    `;
-
-    this.portraitCanvas = box.querySelector('#dialogue-portrait');
-    if (this.portraitCanvas) {
-      drawPortrait(this.portraitCanvas, line.voice, line.expression ?? 'neutral', performance.now() / 1000, !isFinished);
+    if (choicesEl) {
+      if (showChoices) {
+        const key = `${line.text}::${availableChoices.map((c) => c.text).join('|')}::${selectedChoice}`;
+        choicesEl.style.display = 'flex';
+        if (this.dialogueChoicesShownKey !== key) {
+          this.dialogueChoicesShownKey = key;
+          choicesEl.innerHTML = availableChoices
+            .map(
+              (c, idx) =>
+                `<button class="dialogue-choice-btn ${idx === selectedChoice ? 'selected' : ''}" data-idx="${idx}"><span class="choice-dia">${ICONS.diamond}</span>${this.esc(
+                  c.text
+                )}</button>`
+            )
+            .join('');
+          choicesEl.querySelectorAll('.dialogue-choice-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number((btn as HTMLElement).dataset.idx);
+              const chosen = availableChoices[idx];
+              if (chosen) this.hooks.onChooseDialogue(chosen);
+            });
+          });
+        }
+      } else {
+        this.dialogueChoicesShownKey = '';
+        choicesEl.style.display = 'none';
+        choicesEl.innerHTML = '';
+      }
     }
 
-    if (showChoices) {
-      box.querySelectorAll('.dialogue-choice-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = Number((btn as HTMLElement).dataset.idx);
-          const chosen = availableChoices[idx];
-          if (chosen) this.hooks.onChooseDialogue(chosen);
-        });
-      });
+    if (contEl) {
+      contEl.style.display = !showChoices && isFinished ? 'flex' : 'none';
+    }
+
+    if (this.portraitCanvas) {
+      drawPortrait(this.portraitCanvas, line.voice, line.expression ?? 'neutral', performance.now() / 1000, !isFinished);
     }
   }
 
@@ -594,6 +625,7 @@ export class UIManager {
   public clearDialogue(): void {
     this.activeDialogueLine = null;
     this.portraitCanvas = null;
+    this.dialogueChoicesShownKey = '';
     this.mainLayerEl.querySelector('.dialogue-frame')?.remove();
   }
 
@@ -601,6 +633,7 @@ export class UIManager {
   public renderBattleHud(battle: BattleEngine, isTouch = false): void {
     this.setTouchControlsVisible(false);
     this.updateInteractPrompt(null, isTouch);
+    this.isTouchCached = isTouch;
     const hpPct = Math.max(0, Math.round((battle.bossHp / battle.def.maxHp) * 100));
     const soothePct = Math.max(0, Math.min(100, Math.round((battle.soothe / battle.def.sootheTarget) * 100)));
     const pPct = Math.max(0, Math.round((battle.playerHp / battle.playerMaxHp) * 100));
@@ -690,6 +723,8 @@ export class UIManager {
       '#bt-shift-lbl',
       battle.def.isFinale
         ? 'Lantern Empty'
+        : this.isTouchCached
+        ? `${battle.aurenShiftActive ? 'Active' : 'Shift'} ${wickPct}%`
         : `${battle.aurenShiftActive ? 'Auren Active' : 'Auren Shift'} (${wickPct}%)`
     );
 
@@ -753,10 +788,25 @@ export class UIManager {
     meta: MetaProgress,
     opts: ModalRenderOptions = {}
   ): void {
+    const bgLayers = [this.mainLayerEl, this.touchLayerEl, this.promptLayerEl] as Array<HTMLElement & { inert: boolean }>;
     if (!modal) {
+      bgLayers.forEach((el) => {
+        el.inert = false;
+      });
       this.modalLayerEl.innerHTML = '';
+      if (this.lastFocusedEl && this.lastFocusedEl.isConnected) {
+        this.lastFocusedEl.focus();
+      }
+      this.lastFocusedEl = null;
       return;
     }
+
+    if (!this.modalLayerEl.firstElementChild && document.activeElement instanceof HTMLElement) {
+      this.lastFocusedEl = document.activeElement;
+    }
+    bgLayers.forEach((el) => {
+      el.inert = true;
+    });
 
     if (modal === 'journal' && state) this.renderJournalModal(state);
     else if (modal === 'map' && state) this.renderMapModal(state);
@@ -766,6 +816,9 @@ export class UIManager {
     else if (modal === 'memories') this.renderMemoriesModal(meta, opts.activeMusicTheme ?? 'title');
     else if (modal === 'controls') this.renderControlsModal(!!opts.isTouch);
     else if (modal === 'battle_guide') this.renderBattleGuideModal(!!opts.isTouch);
+
+    const focusTarget = (this.modalLayerEl.querySelector('#modal-close, #btn-guide-go, button, input, select') as HTMLElement | null);
+    focusTarget?.focus();
   }
 
   private renderJournalModal(state: GameState): void {
@@ -807,7 +860,9 @@ export class UIManager {
                       ? '#6eb0ed'
                       : '#ecc06e';
                     return `
-                      <g class="star-node" data-lore="${n.id}" style="cursor:pointer;">
+                      <g class="star-node" data-lore="${n.id}" tabindex="0" role="button" aria-label="${
+                        isUn ? this.esc(n.title) : 'Undiscovered Star'
+                      }" style="cursor:pointer;">
                         <circle cx="${n.x}" cy="${n.y}" r="6.5" fill="transparent" />
                         ${isSel ? `<circle cx="${n.x}" cy="${n.y}" r="4.2" fill="none" stroke="#fff0c4" stroke-width="0.55" />` : ''}
                         <circle cx="${n.x}" cy="${n.y}" r="${isUn ? 2.4 : 1.5}" fill="${fill}" />
@@ -851,119 +906,182 @@ export class UIManager {
 
     this.bindModalClose();
     this.modalLayerEl.querySelectorAll('.star-node').forEach((g) => {
-      g.addEventListener('click', () => {
-        this.selectedLoreId = (g as HTMLElement).dataset.lore ?? sel.id;
+      const pick = (restoreFocus = false) => {
+        const lid = (g as HTMLElement).dataset.lore ?? sel.id;
+        this.selectedLoreId = lid;
         this.renderJournalModal(state);
+        if (restoreFocus) {
+          (this.modalLayerEl.querySelector(`.star-node[data-lore="${lid}"]`) as HTMLElement | null)?.focus();
+        }
+      };
+      g.addEventListener('click', () => pick(false));
+      g.addEventListener('keydown', (e) => {
+        const key = (e as KeyboardEvent).key;
+        if (key === 'Enter' || key === ' ') {
+          e.preventDefault();
+          pick(true);
+        }
       });
     });
   }
 
   private renderValeSvgMap(state: GameState): string {
-    const currentRegion = ROOMS[state.roomId]?.regionId ?? 'wharf';
-    const hasVisited = (regionId: string) =>
-      Object.values(ROOMS).some((rm) => rm.regionId === regionId && state.visitedRooms.includes(rm.id));
-    const hasCrypt = state.visitedRooms.includes('cathedral_crypt') || !!state.flags['crypt_unlocked'];
-    const ferryUnlocked = !!state.flags['visited_cathedral'] || hasVisited('cathedral');
+    // Hollow Knight style progressive room-by-room cartography:
+    // ONLY rooms in state.visitedRooms appear; unvisited doorways appear as subtle open frontier notches!
+    const roomBoxes: Record<string, { x: number; y: number; w: number; h: number; label: string; bell?: number }> = {
+      wharf_cellar: { x: 56, y: 240, w: 56, h: 32, label: 'Cellar' },
+      wharf_pier: { x: 48, y: 188, w: 72, h: 34, label: 'Wharf' },
+      reedmere_path: { x: 143, y: 188, w: 68, h: 34, label: 'Reedmere', bell: 1 },
+      lyr_teahouse: { x: 66, y: 126, w: 56, h: 32, label: 'Teahouse' },
+      lyr_square: { x: 140, y: 120, w: 74, h: 44, label: 'Village of Lyr' },
+      lyr_archive: { x: 149, y: 68, w: 56, h: 32, label: 'Archive' },
+      lyr_hearth_hall: { x: 234, y: 98, w: 64, h: 32, label: 'Banquet Hall', bell: 2 },
+      viaduct_gate: { x: 234, y: 151, w: 62, h: 32, label: 'Viaduct Gate' },
+      viaduct_chimes: { x: 313, y: 151, w: 62, h: 32, label: 'Chime Hall' },
+      viaduct_span: { x: 392, y: 151, w: 62, h: 32, label: 'Broken Span' },
+      viaduct_belfry: { x: 471, y: 150, w: 64, h: 34, label: 'Clocktower', bell: 3 },
+      orchard_entry: { x: 473, y: 102, w: 60, h: 32, label: 'Orchard Gate' },
+      orchard_grove: { x: 473, y: 54, w: 60, h: 32, label: 'Glass Grove' },
+      orchard_mirror: { x: 472, y: 6, w: 62, h: 32, label: 'Mirror Hall', bell: 4 },
+      cathedral_nave: { x: 554, y: 6, w: 68, h: 40, label: 'Cathedral' },
+      cathedral_crypt: { x: 560, y: 68, w: 56, h: 32, label: 'First Crypt' },
+      cathedral_pier: { x: 640, y: 10, w: 64, h: 34, label: 'Overlook' },
+      quiet_sea: { x: 722, y: 4, w: 74, h: 46, label: 'Quiet Sea', bell: 5 },
+    };
 
-    const nodes: Array<{ id: string; label: string; x: number; y: number; bell: number }> = [
-      { id: 'wharf', label: 'Wharf', x: 74, y: 122, bell: 1 },
-      { id: 'village', label: 'Lyr', x: 184, y: 84, bell: 2 },
-      { id: 'viaduct', label: 'Viaduct', x: 304, y: 64, bell: 3 },
-      { id: 'orchard', label: 'Orchard', x: 422, y: 86, bell: 4 },
-      { id: 'cathedral', label: 'Cathedral', x: 506, y: 128, bell: 0 },
-      { id: 'sea', label: 'Quiet Sea', x: 586, y: 80, bell: 5 },
-    ];
+    const visitedSet = new Set(state.visitedRooms.filter((id) => id in roomBoxes));
+    visitedSet.add(state.roomId);
+    const visitedIds = Array.from(visitedSet);
 
-    const edges: Array<[string, string]> = [
-      ['wharf', 'village'],
-      ['village', 'viaduct'],
-      ['viaduct', 'orchard'],
-      ['orchard', 'cathedral'],
-      ['cathedral', 'sea'],
-    ];
+    // Compute clean dynamic bounding box so early areas are crisp and large, expanding naturally as you explore!
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const id of visitedIds) {
+      const b = roomBoxes[id];
+      if (!b) continue;
+      minX = Math.min(minX, b.x);
+      minY = Math.min(minY, b.y);
+      maxX = Math.max(maxX, b.x + b.w);
+      maxY = Math.max(maxY, b.y + b.h);
+    }
 
-    const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
-    const inCrypt = state.roomId === 'cathedral_crypt';
+    const rawW = Math.max(190, maxX - minX + 120);
+    const rawH = Math.max(124, maxY - minY + 96);
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    // Keep clean ~2.6:1 aspect without looking stretched
+    const viewW = Math.max(rawW, rawH * 2.15);
+    const viewH = Math.max(rawH, rawW / 2.65);
+    const vx = cx - viewW * 0.5;
+    const vy = cy - viewH * 0.5;
+    const labelSize = Math.max(6.8, Math.min(10.5, viewW * 0.022));
+
+    const drawnLinks = new Set<string>();
+    const corridorSvg: string[] = [];
+    const frontierSvg: string[] = [];
+
+    for (const id of visitedIds) {
+      const a = roomBoxes[id];
+      const def = ROOMS[id];
+      if (!a || !def) continue;
+
+      for (const ex of def.exits) {
+        if (ex.flagRequired && !state.flags[ex.flagRequired]) continue;
+        const tid = ex.targetRoom;
+        const b = roomBoxes[tid];
+        if (!b) continue;
+
+        const key = id < tid ? `${id}::${tid}` : `${tid}::${id}`;
+        const acx = a.x + a.w * 0.5;
+        const acy = a.y + a.h * 0.5;
+        const bcx = b.x + b.w * 0.5;
+        const bcy = b.y + b.h * 0.5;
+
+        if (visitedSet.has(tid)) {
+          if (drawnLinks.has(key)) continue;
+          drawnLinks.add(key);
+          const isFerry = (id === 'wharf_pier' && tid === 'cathedral_nave') || (id === 'cathedral_nave' && tid === 'wharf_pier');
+          corridorSvg.push(
+            `<line x1="${acx}" y1="${acy}" x2="${bcx}" y2="${bcy}" stroke="${
+              isFerry ? 'rgba(132,197,255,0.55)' : 'rgba(236,192,110,0.62)'
+            }" stroke-width="2.6" ${isFerry ? 'stroke-dasharray="4 4"' : ''} stroke-linecap="round" />`
+          );
+        } else {
+          // Subtle Hollow-Knight open frontier notch pointing toward an unexplored exit!
+          const dx = bcx - acx;
+          const dy = bcy - acy;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const edgeX = acx + ux * (Math.abs(ux) > Math.abs(uy) ? a.w * 0.5 : a.w * 0.25);
+          const edgeY = acy + uy * (Math.abs(uy) >= Math.abs(ux) ? a.h * 0.5 : a.h * 0.25);
+          frontierSvg.push(
+            `<line x1="${edgeX}" y1="${edgeY}" x2="${edgeX + ux * 13}" y2="${edgeY + uy * 13}" stroke="rgba(168,209,255,0.72)" stroke-width="2.2" stroke-dasharray="3 3" stroke-linecap="round" />`
+          );
+        }
+      }
+    }
+
+    // Current player pin inside the active room
+    const curBox = roomBoxes[state.roomId];
+    const curRoom = ROOMS[state.roomId];
+    let playerPinSvg = '';
+    if (curBox && curRoom) {
+      const nx = Math.max(0.18, Math.min(0.82, state.playerX / curRoom.width));
+      const ny = Math.max(0.22, Math.min(0.8, state.playerY / curRoom.height));
+      const px = curBox.x + nx * curBox.w;
+      const py = curBox.y + ny * curBox.h;
+      playerPinSvg = `
+        <circle cx="${px}" cy="${py}" r="${Math.max(7, viewW * 0.022)}" fill="none" stroke="#fff0c4" stroke-width="1.3" class="map-beacon" />
+        <circle cx="${px}" cy="${py}" r="${Math.max(3, viewW * 0.01)}" fill="#fff0c4" stroke="#080c17" stroke-width="1" />
+      `;
+    }
 
     return `
       <div class="vale-map-card">
-        <svg viewBox="0 0 640 206" class="vale-map-svg" aria-label="Illustrated Map of the Vale">
+        <svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${viewW.toFixed(1)} ${viewH.toFixed(1)}" class="vale-map-svg" aria-label="Discovered Vale Map">
           <defs>
-            <radialGradient id="valeMapGlow" cx="50%" cy="46%" r="60%">
-              <stop offset="0%" stop-color="#152240" />
+            <radialGradient id="valeMapGlow" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stop-color="#14203b" />
               <stop offset="100%" stop-color="#070b16" />
             </radialGradient>
           </defs>
-          <rect x="1" y="1" width="638" height="204" fill="url(#valeMapGlow)" stroke="rgba(236,192,110,0.22)" stroke-width="1" />
-          <path d="M 18 164 Q 140 152 260 166 T 500 162 T 624 156" fill="none" stroke="rgba(110,176,237,0.14)" stroke-width="1" />
-          <path d="M 30 182 Q 180 172 320 184 T 612 178" fill="none" stroke="rgba(110,176,237,0.1)" stroke-width="1" />
+          <rect x="${vx}" y="${vy}" width="${viewW}" height="${viewH}" fill="url(#valeMapGlow)" />
 
-          <g opacity="0.22" stroke="#ecc06e" stroke-width="0.7" fill="none">
-            <circle cx="52" cy="40" r="14" />
-            <path d="M52 22v36M34 40h36" />
-          </g>
-          <text x="52" y="19" text-anchor="middle" fill="rgba(236,192,110,0.45)" font-size="8" font-family="Cinzel, serif">N</text>
+          ${corridorSvg.join('')}
+          ${frontierSvg.join('')}
 
-          ${
-            ferryUnlocked
-              ? `<path d="M 74 134 Q 290 198 506 140" fill="none" stroke="rgba(110,176,237,0.52)" stroke-width="1.4" stroke-dasharray="4 4" />
-                 <text x="290" y="180" text-anchor="middle" fill="rgba(168,209,255,0.72)" font-size="8.5" letter-spacing="1.4" font-family="Cinzel, serif">FERRY SKIFF ROUTE</text>`
-              : ''
-          }
-
-          ${edges
-            .map(([a, b]) => {
-              const na = byId[a];
-              const nb = byId[b];
-              const lit = hasVisited(a) && hasVisited(b);
-              return `<line x1="${na.x}" y1="${na.y}" x2="${nb.x}" y2="${nb.y}" stroke="${
-                lit ? 'rgba(236,192,110,0.62)' : 'rgba(143,158,184,0.22)'
-              }" stroke-width="${lit ? 1.8 : 1.1}" stroke-dasharray="${lit ? 'none' : '3 4'}" />`;
-            })
-            .join('')}
-
-          ${
-            hasCrypt
-              ? `<line x1="506" y1="128" x2="506" y2="176" stroke="rgba(191,181,230,0.65)" stroke-width="1.5" stroke-dasharray="2 3" />
-                 ${inCrypt ? `<circle cx="506" cy="176" r="14" fill="none" stroke="#ecc06e" stroke-width="1.3" class="map-beacon" />` : ''}
-                 <circle cx="506" cy="176" r="6.5" fill="#181b35" stroke="#bfb5e6" stroke-width="1.5" />
-                 <text x="506" y="195" text-anchor="middle" fill="#d3caf2" font-size="8.5" font-family="Cinzel, serif">Crypt</text>`
-              : ''
-          }
-
-          ${nodes
-            .map((n) => {
-              const visited = hasVisited(n.id);
-              const isHere = currentRegion === n.id && !inCrypt;
-              const bellRung = n.bell > 0 && state.bellsRung.includes(n.bell);
-              const fill = !visited ? '#111829' : bellRung ? '#2c2416' : '#12203b';
-              const stroke = isHere ? '#fff0c4' : bellRung ? '#ecc06e' : visited ? '#6eb0ed' : '#3a4661';
+          ${visitedIds
+            .map((id) => {
+              const b = roomBoxes[id];
+              if (!b) return '';
+              const isHere = id === state.roomId;
+              const bellRung = b.bell ? state.bellsRung.includes(b.bell) : false;
+              const fill = isHere ? '#1f2d4f' : '#10182b';
+              const stroke = isHere ? '#ecc06e' : bellRung ? '#c4863c' : '#5874a3';
               return `
                 <g>
-                  ${
-                    isHere
-                      ? `<circle cx="${n.x}" cy="${n.y}" r="18" fill="none" stroke="#ecc06e" stroke-width="1.5" class="map-beacon" />`
-                      : ''
-                  }
-                  <circle cx="${n.x}" cy="${n.y}" r="${isHere ? 11 : 9.5}" fill="${fill}" stroke="${stroke}" stroke-width="${
-                isHere ? 2 : 1.5
+                  <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${
+                isHere ? 2 : 1.3
               }" />
                   ${
-                    bellRung
-                      ? `<circle cx="${n.x}" cy="${n.y}" r="3.4" fill="#ecc06e" />`
-                      : isHere
-                      ? `<circle cx="${n.x}" cy="${n.y}" r="3.2" fill="#fff0c4" />`
-                      : visited
-                      ? `<circle cx="${n.x}" cy="${n.y}" r="2.2" fill="#84c5ff" />`
-                      : `<text x="${n.x}" y="${n.y + 3}" text-anchor="middle" fill="#687694" font-size="9" font-family="Cinzel, serif">?</text>`
+                    b.bell
+                      ? `<circle cx="${b.x + b.w - 7}" cy="${b.y + 7}" r="2.6" fill="${bellRung ? '#ecc06e' : 'none'}" stroke="${
+                          bellRung ? '#fff0c4' : '#7b89a3'
+                        }" stroke-width="1" />`
+                      : ''
                   }
-                  <text x="${n.x}" y="${n.y - 16}" text-anchor="middle" fill="${
-                isHere ? '#fff0c4' : visited ? '#e6dcc8' : '#5e6b85'
-              }" font-size="9.5" letter-spacing="0.8" font-family="Cinzel, serif">${visited ? n.label : '???'}</text>
+                  <text x="${b.x + b.w * 0.5}" y="${b.y - 4.5}" text-anchor="middle" fill="${
+                isHere ? '#fff0c4' : '#b7c7e0'
+              }" font-size="${labelSize.toFixed(1)}" font-family="Cinzel, serif">${this.esc(b.label)}</text>
                 </g>
               `;
             })
             .join('')}
+
+          ${playerPinSvg}
         </svg>
       </div>
     `;
@@ -976,77 +1094,22 @@ export class UIManager {
       <div class="modal-backdrop" id="modal-bg">
         <div class="modal-card" style="max-width:720px;">
           <div class="modal-header">
-            <div class="modal-title">${ICONS.compass} TASKS &amp; MAP OF THE VALE</div>
+            <div class="modal-title">${ICONS.compass} VALE CARTOGRAPHY · ${this.esc(currentRoom?.name ?? '')}</div>
             <button class="modal-close" id="modal-close">Close</button>
           </div>
           <div class="modal-body">
             ${this.renderValeSvgMap(state)}
-            <div class="task-section-title" style="margin-top:14px;">Active Mission · ${this.esc(currentRoom?.name ?? '')}</div>
-            <div class="slot-card" style="border-color:rgba(236,192,110,0.62);background:#0f172b;flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:16px;">
+            <div class="map-legend">
+              <span class="map-legend-item"><span class="map-dot" style="background:#fff0c4;"></span> Where you stand</span>
+              <span class="map-legend-item"><span class="map-dot" style="background:#84c5ff;"></span> Unexplored path</span>
+              <span class="map-legend-item" style="margin-left:auto;color:#ecc06e;">Rooms charted: ${state.visitedRooms.length}</span>
+            </div>
+
+            <div class="task-section-title" style="margin-top:16px;">Current Focus</div>
+            <div class="slot-card" style="border-color:rgba(236,192,110,0.58);background:#0f172b;flex-direction:column;align-items:flex-start;gap:5px;">
               <div style="font-family:var(--font-display);font-size:0.95rem;color:#ecc06e;display:flex;align-items:center;gap:7px;">${ICONS.diamond} ${this.esc(tasks.currentMain.title)}</div>
               <div style="font-family:var(--font-story);font-size:1.08rem;color:#f2e8d5;line-height:1.45;">${this.esc(tasks.currentMain.detail)}</div>
             </div>
-
-            <div class="task-section-title">Main Path</div>
-            <div class="task-list">
-              ${tasks.mainTasks
-                .map(
-                  (t) => `
-                <div class="task-row ${t.done ? 'done' : ''} ${t.active ? 'active' : ''}">
-                  <span class="task-check">${t.done ? '✓' : t.active ? '◆' : '○'}</span>
-                  <div>
-                    <div class="task-name">${this.esc(t.title)}</div>
-                    ${t.active ? `<div class="task-desc">${this.esc(t.detail)}</div>` : ''}
-                  </div>
-                </div>`
-                )
-                .join('')}
-            </div>
-
-            ${
-              tasks.sideTasks.length > 0
-                ? `
-              <div class="task-section-title" style="margin-top:16px;">Side Echoes</div>
-              <div class="task-list">
-                ${tasks.sideTasks
-                  .map(
-                    (t) => `
-                  <div class="task-row ${t.done ? 'done' : ''}">
-                    <span class="task-check">${t.done ? '✓' : '◇'}</span>
-                    <div>
-                      <div class="task-name">${this.esc(t.title)}</div>
-                      <div class="task-desc">${this.esc(t.detail)}</div>
-                    </div>
-                  </div>`
-                  )
-                  .join('')}
-              </div>`
-                : ''
-            }
-
-            <div class="task-section-title" style="margin-top:16px;">Regions of the Vale</div>
-            ${REGION_ORDER.map((r) => {
-              const isHere = currentRoom?.regionId === r.id;
-              const bellDone = r.bell > 0 && state.bellsRung.includes(r.bell);
-              const visitedInRegion = Object.values(ROOMS).some(
-                (rm) => rm.regionId === r.id && state.visitedRooms.includes(rm.id)
-              );
-              return `
-                <div class="slot-card" style="${isHere ? 'border-color:#ecc06e;' : ''}">
-                  <div>
-                    <div style="font-family:var(--font-display);font-size:0.9rem;color:${
-                      visitedInRegion ? '#f2e8d5' : '#6f7c96'
-                    };">${visitedInRegion ? this.esc(r.name) : 'Uncharted Region'}</div>
-                    <div style="font-size:0.76rem;color:#93a2bd;margin-top:2px;">
-                      ${isHere ? '● Current Location' : visitedInRegion ? 'Visited' : 'Undiscovered'}
-                    </div>
-                  </div>
-                  <div style="font-size:0.78rem;color:${bellDone ? '#ecc06e' : '#7b89a3'};display:flex;align-items:center;gap:5px;">
-                    ${r.bell > 0 ? `${ICONS.bell(bellDone)}<span>${bellDone ? `Bell ${r.bell} Rung` : `Bell ${r.bell} Silent`}</span>` : 'Sanctum'}
-                  </div>
-                </div>
-              `;
-            }).join('')}
           </div>
         </div>
       </div>
@@ -1126,24 +1189,21 @@ export class UIManager {
 
     this.bindModalClose();
     this.bindBackupButtons();
-    const update = () => {
-      const next: SettingsState = {
-        ...settings,
-        masterVolume: Number((this.modalLayerEl.querySelector('#set-master') as HTMLInputElement).value),
-        musicVolume: Number((this.modalLayerEl.querySelector('#set-music') as HTMLInputElement).value),
-        sfxVolume: Number((this.modalLayerEl.querySelector('#set-sfx') as HTMLInputElement).value),
-        ambienceVolume: Number((this.modalLayerEl.querySelector('#set-amb') as HTMLInputElement).value),
-        gentleFlame: (this.modalLayerEl.querySelector('#set-gentle') as HTMLInputElement).checked,
-        screenShake: (this.modalLayerEl.querySelector('#set-shake') as HTMLInputElement).checked,
-        textSpeed: (this.modalLayerEl.querySelector('#set-text') as HTMLSelectElement).value as SettingsState['textSpeed'],
-        showTouchControls: (this.modalLayerEl.querySelector('#set-touch') as HTMLSelectElement).value as SettingsState['showTouchControls'],
-      };
-      this.hooks.onUpdateSettings(next);
-    };
+    const buildSettings = (): SettingsState => ({
+      ...settings,
+      masterVolume: Number((this.modalLayerEl.querySelector('#set-master') as HTMLInputElement).value),
+      musicVolume: Number((this.modalLayerEl.querySelector('#set-music') as HTMLInputElement).value),
+      sfxVolume: Number((this.modalLayerEl.querySelector('#set-sfx') as HTMLInputElement).value),
+      ambienceVolume: Number((this.modalLayerEl.querySelector('#set-amb') as HTMLInputElement).value),
+      gentleFlame: (this.modalLayerEl.querySelector('#set-gentle') as HTMLInputElement).checked,
+      screenShake: (this.modalLayerEl.querySelector('#set-shake') as HTMLInputElement).checked,
+      textSpeed: (this.modalLayerEl.querySelector('#set-text') as HTMLSelectElement).value as SettingsState['textSpeed'],
+      showTouchControls: (this.modalLayerEl.querySelector('#set-touch') as HTMLSelectElement).value as SettingsState['showTouchControls'],
+    });
 
     this.modalLayerEl.querySelectorAll('input:not([type="file"]), select').forEach((el) => {
-      el.addEventListener('input', update);
-      el.addEventListener('change', update);
+      el.addEventListener('input', () => this.hooks.onUpdateSettings(buildSettings(), false));
+      el.addEventListener('change', () => this.hooks.onUpdateSettings(buildSettings(), true));
     });
   }
 
@@ -1257,10 +1317,25 @@ export class UIManager {
     );
     this.modalLayerEl.querySelectorAll('[data-del]').forEach((b) =>
       b.addEventListener('click', () => {
-        this.hooks.onDeleteSlot(Number((b as HTMLElement).dataset.del));
+        const sid = Number((b as HTMLElement).dataset.del);
+        this.hooks.onDeleteSlot(sid);
         this.renderSlotsModal();
+        const nextBtn = this.modalLayerEl.querySelector(`[data-new="${sid}"], #modal-close`) as HTMLElement | null;
+        nextBtn?.focus();
       })
     );
+  }
+
+  public updateMusicBoxPlaying(activeMusicTheme: MusicThemeId): void {
+    this.modalLayerEl.querySelectorAll('[data-track]').forEach((btn) => {
+      const track = (btn as HTMLElement).dataset.track as MusicThemeId;
+      const playing = track === activeMusicTheme;
+      btn.classList.toggle('playing', playing);
+      const badge = btn.querySelector('.music-play-badge');
+      if (badge) badge.innerHTML = playing ? ICONS.music : ICONS.play;
+      const stateEl = btn.querySelector('.music-state');
+      if (stateEl) stateEl.textContent = playing ? 'Playing' : 'Listen';
+    });
   }
 
   private renderMemoriesModal(meta: MetaProgress, activeMusicTheme: MusicThemeId): void {
@@ -1334,10 +1409,12 @@ export class UIManager {
     this.modalLayerEl.querySelector('#tab-endings')?.addEventListener('click', () => {
       this.memoriesTab = 'endings';
       this.renderMemoriesModal(meta, activeMusicTheme);
+      (this.modalLayerEl.querySelector('#tab-endings') as HTMLElement | null)?.focus();
     });
     this.modalLayerEl.querySelector('#tab-music')?.addEventListener('click', () => {
       this.memoriesTab = 'music';
       this.renderMemoriesModal(meta, activeMusicTheme);
+      (this.modalLayerEl.querySelector('#tab-music') as HTMLElement | null)?.focus();
     });
     this.modalLayerEl.querySelectorAll('[data-track]').forEach((btn) => {
       btn.addEventListener('click', () => {

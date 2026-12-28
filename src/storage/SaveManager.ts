@@ -1,4 +1,5 @@
-import { EndingId, GameState, MetaProgress, SettingsState } from '../types';
+import { ROOMS } from '../data/world';
+import { Direction, EndingId, GameState, MetaProgress, SettingsState } from '../types';
 
 const SLOT_KEY_PREFIX = 'borrowed_flame_slot_v1_';
 const META_KEY = 'borrowed_flame_meta_v1';
@@ -13,6 +14,105 @@ export const DEFAULT_SETTINGS: SettingsState = {
   textSpeed: 'normal',
   showTouchControls: 'auto',
 };
+
+function clampUnit(n: unknown, fallback: number): number {
+  return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+}
+
+function clampInt(n: unknown, fallback: number, min = 0, max = 99999): number {
+  return typeof n === 'number' && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+}
+
+export function sanitizeSettings(raw?: Partial<SettingsState> | null): SettingsState {
+  const s = raw ?? {};
+  const textSpeed = s.textSpeed === 'slow' || s.textSpeed === 'fast' || s.textSpeed === 'normal' ? s.textSpeed : 'normal';
+  const showTouchControls =
+    s.showTouchControls === 'auto' || s.showTouchControls === 'always' || s.showTouchControls === 'off'
+      ? s.showTouchControls
+      : 'auto';
+  return {
+    masterVolume: clampUnit(s.masterVolume, DEFAULT_SETTINGS.masterVolume),
+    musicVolume: clampUnit(s.musicVolume, DEFAULT_SETTINGS.musicVolume),
+    sfxVolume: clampUnit(s.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
+    ambienceVolume: clampUnit(s.ambienceVolume, DEFAULT_SETTINGS.ambienceVolume),
+    gentleFlame: typeof s.gentleFlame === 'boolean' ? s.gentleFlame : DEFAULT_SETTINGS.gentleFlame,
+    screenShake: typeof s.screenShake === 'boolean' ? s.screenShake : DEFAULT_SETTINGS.screenShake,
+    textSpeed,
+    showTouchControls,
+  };
+}
+
+export function sanitizeGameState(raw: unknown, fallbackSlotId?: number): GameState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const st = raw as Partial<GameState>;
+  if (typeof st.roomId !== 'string' || !(st.roomId in ROOMS)) return null;
+  if (typeof st.playerX !== 'number' || !Number.isFinite(st.playerX)) return null;
+  if (typeof st.playerY !== 'number' || !Number.isFinite(st.playerY)) return null;
+
+  const slotId = Number.isInteger(st.slotId) && st.slotId! >= 1 && st.slotId! <= 3 ? st.slotId! : fallbackSlotId ?? 1;
+  const base = createFreshGameState(slotId);
+  const rm = ROOMS[st.roomId];
+  const validDir: Direction =
+    st.playerDir === 'up' || st.playerDir === 'down' || st.playerDir === 'left' || st.playerDir === 'right'
+      ? st.playerDir
+      : 'down';
+  const maxHp = clampInt(st.maxHp, 100, 50, 300);
+  const validEndings = new Set<EndingId>(['dawn', 'amber', 'iron', 'echo']);
+  const cleanFlags: Record<string, boolean> = {};
+  if (st.flags && typeof st.flags === 'object' && !Array.isArray(st.flags)) {
+    for (const [k, v] of Object.entries(st.flags)) {
+      if (typeof v === 'boolean') cleanFlags[k] = v;
+    }
+  }
+
+  return {
+    ...base,
+    version: 1,
+    slotId,
+    savedAt: typeof st.savedAt === 'number' && Number.isFinite(st.savedAt) ? st.savedAt : Date.now(),
+    playTimeSeconds:
+      typeof st.playTimeSeconds === 'number' && Number.isFinite(st.playTimeSeconds)
+        ? Math.max(0, st.playTimeSeconds)
+        : 0,
+    roomId: st.roomId,
+    playerX: Math.max(20, Math.min(rm.width - 20, st.playerX)),
+    playerY: Math.max(20, Math.min(rm.height - 20, st.playerY)),
+    playerDir: validDir,
+    maxHp,
+    hp: clampInt(st.hp, maxHp, 1, maxHp),
+    maxTea: clampInt(st.maxTea, 4, 1, 10),
+    teaCount: clampInt(st.teaCount, 2, 0, 10),
+    empathy: clampInt(st.empathy, 0),
+    reliance: clampInt(st.reliance, 0),
+    resolve: clampInt(st.resolve, 0),
+    invokeCount: clampInt(st.invokeCount, 0),
+    soothedSpirits: Array.isArray(st.soothedSpirits)
+      ? st.soothedSpirits.filter((x): x is string => typeof x === 'string')
+      : [],
+    shatteredSpirits: Array.isArray(st.shatteredSpirits)
+      ? st.shatteredSpirits.filter((x): x is string => typeof x === 'string')
+      : [],
+    bellsRung: Array.isArray(st.bellsRung)
+      ? st.bellsRung.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= 5)
+      : [],
+    shardsFound: Array.isArray(st.shardsFound) ? st.shardsFound.filter((x): x is string => typeof x === 'string') : [],
+    loreUnlocked: Array.isArray(st.loreUnlocked)
+      ? st.loreUnlocked.filter((x): x is string => typeof x === 'string')
+      : ['lore_dusk_vales'],
+    visitedRooms: Array.isArray(st.visitedRooms)
+      ? Array.from(new Set(st.visitedRooms.filter((x): x is string => typeof x === 'string' && x in ROOMS).concat(st.roomId)))
+      : [st.roomId],
+    flags: cleanFlags,
+    chimeSequence: Array.isArray(st.chimeSequence)
+      ? st.chimeSequence.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= 3)
+      : [],
+    epilogueMode: !!st.epilogueMode,
+    activeEnding:
+      typeof st.activeEnding === 'string' && validEndings.has(st.activeEnding as EndingId)
+        ? (st.activeEnding as EndingId)
+        : undefined,
+  };
+}
 
 export function createInitialMeta(): MetaProgress {
   return {
@@ -61,12 +161,21 @@ export class SaveManager {
       const raw = localStorage.getItem(META_KEY);
       if (!raw) return createInitialMeta();
       const parsed = JSON.parse(raw) as Partial<MetaProgress>;
+      const validEndings = new Set<EndingId>(['dawn', 'amber', 'iron', 'echo']);
       return {
-        endingsSeen: Array.isArray(parsed.endingsSeen) ? parsed.endingsSeen : [],
-        totalPlayTimeSeconds: parsed.totalPlayTimeSeconds ?? 0,
-        completedRuns: parsed.completedRuns ?? 0,
+        endingsSeen: Array.isArray(parsed.endingsSeen)
+          ? Array.from(new Set(parsed.endingsSeen.filter((e): e is EndingId => typeof e === 'string' && validEndings.has(e as EndingId))))
+          : [],
+        totalPlayTimeSeconds:
+          typeof parsed.totalPlayTimeSeconds === 'number' && Number.isFinite(parsed.totalPlayTimeSeconds)
+            ? Math.max(0, parsed.totalPlayTimeSeconds)
+            : 0,
+        completedRuns:
+          typeof parsed.completedRuns === 'number' && Number.isFinite(parsed.completedRuns)
+            ? Math.max(0, Math.floor(parsed.completedRuns))
+            : 0,
         secretCryptUnlockedEver: !!parsed.secretCryptUnlockedEver,
-        settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
+        settings: sanitizeSettings(parsed.settings),
       };
     } catch {
       return createInitialMeta();
@@ -87,7 +196,7 @@ export class SaveManager {
       meta.endingsSeen.push(ending);
     }
     meta.completedRuns += 1;
-    meta.totalPlayTimeSeconds += playTimeDelta;
+    meta.totalPlayTimeSeconds += Math.max(0, playTimeDelta);
     this.saveMeta(meta);
     return meta;
   }
@@ -105,9 +214,7 @@ export class SaveManager {
     try {
       const raw = localStorage.getItem(`${SLOT_KEY_PREFIX}${slotId}`);
       if (!raw) return null;
-      const parsed = JSON.parse(raw) as GameState;
-      if (!parsed || typeof parsed.roomId !== 'string') return null;
-      return parsed;
+      return sanitizeGameState(JSON.parse(raw), slotId);
     } catch {
       return null;
     }
@@ -151,7 +258,7 @@ export class SaveManager {
     try {
       const parsed = JSON.parse(raw) as {
         meta?: Partial<MetaProgress>;
-        slots?: Array<{ slotId?: number; state?: GameState | null }>;
+        slots?: Array<{ slotId?: number; state?: unknown }>;
       };
       if (!parsed || typeof parsed !== 'object') {
         return { ok: false, importedSlots: 0, error: 'Backup file is empty or unreadable.' };
@@ -174,7 +281,7 @@ export class SaveManager {
               ? Math.max(0, Math.floor(parsed.meta.completedRuns))
               : 0,
           secretCryptUnlockedEver: !!parsed.meta.secretCryptUnlockedEver,
-          settings: { ...DEFAULT_SETTINGS, ...(parsed.meta.settings ?? {}) },
+          settings: sanitizeSettings(parsed.meta.settings),
         };
         this.saveMeta(cleanMeta);
         importedMeta = true;
@@ -183,18 +290,15 @@ export class SaveManager {
       let importedSlots = 0;
       if (Array.isArray(parsed.slots)) {
         for (const entry of parsed.slots) {
-          if (!entry || typeof entry.slotId !== 'number' || entry.slotId < 1 || entry.slotId > 3) continue;
+          if (!entry || !Number.isInteger(entry.slotId) || entry.slotId! < 1 || entry.slotId! > 3) continue;
+          const sid = entry.slotId!;
           if (!entry.state) {
-            this.deleteSlot(entry.slotId);
+            this.deleteSlot(sid);
             continue;
           }
-          const st = entry.state;
-          if (typeof st.roomId === 'string' && typeof st.playerX === 'number' && typeof st.playerY === 'number') {
-            this.saveSlot({
-              ...createFreshGameState(entry.slotId),
-              ...st,
-              slotId: entry.slotId,
-            });
+          const cleanState = sanitizeGameState(entry.state, sid);
+          if (cleanState) {
+            this.saveSlot(cleanState);
             importedSlots += 1;
           }
         }

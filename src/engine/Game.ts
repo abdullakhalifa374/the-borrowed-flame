@@ -50,6 +50,10 @@ export class Game {
   private titleSkyOverride: 'auto' | 'dawn' | 'dusk' = 'auto';
   private savedMasterVol = 0.85;
   private activeMusicTheme: MusicThemeId = 'title';
+  private viewW = 960;
+  private viewH = 540;
+  private lastCanvasDpr = 1;
+  private prevPadButtons: boolean[] = [];
 
   // Camera & Shake
   private camera = { x: 0, y: 0, shakeX: 0, shakeY: 0, shakeTimer: 0, shakeMag: 0 };
@@ -89,7 +93,7 @@ export class Game {
       onTalkAuren: () => this.talkToAuren(),
       onInteract: () => this.triggerInteract(),
       onOpenModal: (m) => this.setModal(m),
-      onUpdateSettings: (s) => this.updateSettings(s),
+      onUpdateSettings: (s, persist = true) => this.updateSettings(s, persist),
       onAdvanceDialogue: () => this.advanceDialogue(),
       onChooseDialogue: (c) => this.chooseDialogue(c),
       onReturnTitle: () => this.enterTitle(),
@@ -118,32 +122,64 @@ export class Game {
     this.bindInput();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
+    window.addEventListener('orientationchange', () => window.setTimeout(() => this.handleResize(), 80));
+    window.visualViewport?.addEventListener('resize', () => this.handleResize());
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      new ResizeObserver(() => this.handleResize()).observe(this.canvas.parentElement);
+    }
 
     this.enterTitle();
-    // Attempt immediate autoplay; silent gesture listeners also resume automatically if the browser holds autoplay until first touch/click
-    this.audio.unlock();
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this.loop(t));
   }
 
   private handleResize(): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    this.canvas.width = Math.floor(w * dpr);
-    this.canvas.height = Math.floor(h * dpr);
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width > 0 ? rect.width : window.innerWidth));
+    const h = Math.max(1, Math.round(rect.height > 0 ? rect.height : window.innerHeight));
+    const bufW = Math.floor(w * dpr);
+    const bufH = Math.floor(h * dpr);
+    this.viewW = w;
+    this.viewH = h;
+    if (this.canvas.width !== bufW || this.canvas.height !== bufH || this.lastCanvasDpr !== dpr) {
+      this.canvas.width = bufW;
+      this.canvas.height = bufH;
+      this.lastCanvasDpr = dpr;
+    }
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  private resetMovementInputs(): void {
+    this.keys.clear();
+    this.dpadPointerId = null;
+    this.battlePointerId = null;
+    this.battleTouchTarget = null;
+    this.touchMove.x = 0;
+    this.touchMove.y = 0;
+    this.dashPressed = false;
+    this.confirmPressed = false;
+    this.shiftPressed = false;
+    this.teaPressed = false;
+    const knob = document.getElementById('touch-knob');
+    if (knob) knob.style.transform = 'translate(0px, 0px)';
   }
 
   private bindInput(): void {
     const unlockAudio = () => {
-      this.audio.unlock();
+      if (!this.audio.isUnlocked()) {
+        this.audio.unlock();
+      }
     };
     window.addEventListener('touchstart', unlockAudio, { passive: true });
     window.addEventListener('touchend', unlockAudio, { passive: true });
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('click', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio, { passive: true });
+    window.addEventListener('blur', () => this.resetMovementInputs());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.resetMovementInputs();
+    });
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
@@ -198,6 +234,10 @@ export class Game {
       }
 
       if (this.mode === 'dialogue') {
+        if (code === 'Escape') {
+          this.setModal('pause');
+          return;
+        }
         const line = this.dialogueQueue[this.dialogueIndex];
         const avail = line && this.state
           ? (line.choices ?? []).filter((c) => !c.condition || c.condition(this.state!))
@@ -274,9 +314,14 @@ export class Game {
       if (this.mode === 'battle' && this.battle && this.battlePointerId === null) {
         this.battlePointerId = e.pointerId;
         this.battleTouchTarget = { x: e.clientX, y: e.clientY };
+        try {
+          this.canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if unsupported
+        }
       }
     });
-    this.canvas.addEventListener('pointermove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (this.mode === 'battle' && this.battle && this.battlePointerId === e.pointerId) {
         this.battleTouchTarget = { x: e.clientX, y: e.clientY };
       }
@@ -290,7 +335,7 @@ export class Game {
       const cy = rect.top + rect.height / 2;
       const dx = e.clientX - cx;
       const dy = e.clientY - cy;
-      const maxR = 42;
+      const maxR = Math.max(28, rect.width * 0.34);
       const dist = Math.hypot(dx, dy) || 1;
       const clamped = Math.min(maxR, dist);
       this.touchMove.x = dist > 4 ? (dx / dist) * (clamped / maxR) : 0;
@@ -398,14 +443,11 @@ export class Game {
 
   private playMusicBoxTrack(theme: MusicThemeId): void {
     this.audio.unlock();
-    this.setMusicTheme(theme);
+    const nextTheme: MusicThemeId = this.activeMusicTheme === theme && theme !== 'title' ? 'title' : theme;
+    this.setMusicTheme(nextTheme);
     this.audio.playSfx('ui_hover');
     if (this.activeModal === 'memories') {
-      this.ui.renderModal('memories', this.state, this.meta, {
-        isTouch: this.shouldShowTouch(),
-        inBattle: this.mode === 'battle',
-        activeMusicTheme: this.activeMusicTheme,
-      });
+      this.ui.updateMusicBoxPlaying(this.activeMusicTheme);
     }
   }
 
@@ -419,7 +461,7 @@ export class Game {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     this.audio.playSfx('ui_select');
     this.ui.showToast('Backup Exported', 'Saved borrowed-flame-save.json locally.');
   }
@@ -441,11 +483,24 @@ export class Game {
         ? `Restored ${res.importedSlots} local save slot${res.importedSlots > 1 ? 's' : ''} and endings.`
         : 'Restored settings and ending progress.'
     );
-    if (this.mode === 'title') this.renderTitleView();
+    if (this.mode !== 'title') {
+      if (this.state) {
+        const reloaded = SaveManager.loadSlot(this.state.slotId);
+        if (reloaded) {
+          this.activeModal = null;
+          this.ui.renderModal(null, null, this.meta);
+          this.loadGame(reloaded.slotId);
+          return;
+        }
+      }
+      this.enterTitle();
+      return;
+    }
+    this.renderTitleView();
     if (this.activeModal) {
       this.ui.renderModal(this.activeModal, this.state, this.meta, {
         isTouch: this.shouldShowTouch(),
-        inBattle: this.mode === 'battle',
+        inBattle: false,
         activeMusicTheme: this.activeMusicTheme,
       });
     }
@@ -542,6 +597,7 @@ export class Game {
 
     const applyRoom = () => {
       if (!this.state) return;
+      this.resetMovementInputs();
       this.state.roomId = roomId;
       this.state.playerX = x;
       this.state.playerY = y;
@@ -618,13 +674,7 @@ export class Game {
 
   private setModal(modal: ModalKind): void {
     if (modal !== null) {
-      this.battlePointerId = null;
-      this.battleTouchTarget = null;
-      this.dpadPointerId = null;
-      this.touchMove.x = 0;
-      this.touchMove.y = 0;
-      const knob = document.getElementById('touch-knob');
-      if (knob) knob.style.transform = 'translate(0px, 0px)';
+      this.resetMovementInputs();
     }
     if (modal === null && this.mode === 'battle' && (this.activeModal === 'settings' || this.activeModal === 'controls')) {
       this.activeModal = 'pause';
@@ -645,14 +695,19 @@ export class Game {
     });
   }
 
-  private updateSettings(s: SettingsState): void {
+  private updateSettings(s: SettingsState, persist = true): void {
     this.meta.settings = s;
     this.audio.updateSettings(s);
-    SaveManager.saveMeta(this.meta);
+    if (persist) SaveManager.saveMeta(this.meta);
     this.syncTouchClass();
     if (this.state) {
-      this.state.maxHp = s.gentleFlame ? 150 : 100;
-      this.state.hp = Math.min(this.state.maxHp, this.state.hp);
+      const prevMax = this.state.maxHp;
+      const nextMax = s.gentleFlame ? 150 : 100;
+      if (nextMax !== prevMax && prevMax > 0) {
+        const ratio = this.state.hp / prevMax;
+        this.state.maxHp = nextMax;
+        this.state.hp = Math.max(1, Math.min(nextMax, Math.round(ratio * nextMax)));
+      }
       if (this.mode === 'explore') this.refreshExploreHud();
     }
     if (this.battle) {
@@ -680,6 +735,7 @@ export class Game {
     const lines = typeof script.lines === 'function' ? script.lines(this.state) : script.lines;
     if (!lines || lines.length === 0) return;
 
+    this.resetMovementInputs();
     this.mode = 'dialogue';
     this.dialogueQueue = lines;
     this.dialogueIndex = 0;
@@ -728,12 +784,10 @@ export class Game {
     }
     if (line.ringBell && !this.state.bellsRung.includes(line.ringBell)) {
       this.state.bellsRung.push(line.ringBell);
-      // Cumulative resonant bell chord: 1 note -> 2-note -> ... -> full 5-note Dawn chord!
+      // Cumulative sample-accurate resonant bell chord: 1 note -> ... -> full 5-note Dawn chord!
       const chordNotes = [50, 57, 62, 66, 69];
       const count = Math.min(5, this.state.bellsRung.length);
-      for (let i = 0; i < count; i++) {
-        window.setTimeout(() => this.audio.playBellTone(chordNotes[i], 4.8, 0.52), i * 190);
-      }
+      this.audio.playBellChord(chordNotes.slice(0, count), 0.19, 4.8, 0.52);
       this.renderer.triggerBellWave(this.state.playerX, this.state.playerY);
       this.triggerShake(6, 0.7);
       this.ui.triggerFlash('gold');
@@ -859,6 +913,7 @@ export class Game {
     const def = BATTLES[battleId];
     if (!def) return;
 
+    this.resetMovementInputs();
     this.mode = 'battle';
     this.activeMusicTheme = def.music;
     this.battle = new BattleEngine(
@@ -1005,12 +1060,94 @@ export class Game {
   }
 
   // ================= MAIN LOOP =================
+  private pollGamepad(): void {
+    if (!navigator.getGamepads) return;
+    const pad = Array.from(navigator.getGamepads()).find((p) => p && p.connected);
+    if (!pad) {
+      this.prevPadButtons = [];
+      return;
+    }
+
+    const pressed = (idx: number) => Boolean(pad.buttons[idx]?.pressed);
+    const justPressed = (idx: number) => pressed(idx) && !this.prevPadButtons[idx];
+
+    if (justPressed(9)) {
+      if (this.activeModal === 'battle_guide') this.dismissBattleGuide();
+      else if (this.activeModal) this.setModal(null);
+      else if (this.mode === 'explore' || this.mode === 'battle' || this.mode === 'dialogue') this.setModal('pause');
+    } else if (this.activeModal) {
+      if (justPressed(1)) {
+        if (this.activeModal === 'battle_guide') this.dismissBattleGuide();
+        else this.setModal(null);
+      } else if (justPressed(0) && this.activeModal === 'battle_guide') {
+        this.dismissBattleGuide();
+      }
+    } else if (this.mode === 'title') {
+      const btns = this.ui.getTitleMenuButtons();
+      if (btns.length > 0) {
+        if (justPressed(12)) {
+          this.titleSelectedIdx = (this.titleSelectedIdx - 1 + btns.length) % btns.length;
+          this.audio.playSfx('ui_hover');
+          this.ui.updateTitleSelection(this.titleSelectedIdx);
+        } else if (justPressed(13)) {
+          this.titleSelectedIdx = (this.titleSelectedIdx + 1) % btns.length;
+          this.audio.playSfx('ui_hover');
+          this.ui.updateTitleSelection(this.titleSelectedIdx);
+        } else if (justPressed(0)) {
+          btns[this.titleSelectedIdx]?.click();
+        }
+      }
+    } else if (this.mode === 'prologue') {
+      if (justPressed(0)) this.advancePrologue();
+      else if (justPressed(1)) this.finishPrologue();
+    } else if (this.mode === 'dialogue') {
+      const line = this.dialogueQueue[this.dialogueIndex];
+      const avail = line && this.state ? (line.choices ?? []).filter((c) => !c.condition || c.condition(this.state!)) : [];
+      if (this.dialogueFinishedLine && avail.length > 0 && this.state) {
+        if (justPressed(12)) {
+          this.dialogueSelectedChoice = (this.dialogueSelectedChoice - 1 + avail.length) % avail.length;
+          this.audio.playSfx('ui_hover');
+          this.ui.renderDialogue(line, line.text, true, this.state, this.dialogueSelectedChoice);
+        } else if (justPressed(13)) {
+          this.dialogueSelectedChoice = (this.dialogueSelectedChoice + 1) % avail.length;
+          this.audio.playSfx('ui_hover');
+          this.ui.renderDialogue(line, line.text, true, this.state, this.dialogueSelectedChoice);
+        } else if (justPressed(0)) {
+          this.chooseDialogue(avail[this.dialogueSelectedChoice] ?? avail[0]);
+        }
+      } else if (justPressed(0)) {
+        this.advanceDialogue();
+      }
+    } else if (this.mode === 'battle' && this.battle) {
+      if (justPressed(0)) this.confirmPressed = true;
+      if (justPressed(1)) this.dashPressed = true;
+      if (justPressed(2)) this.shiftPressed = true;
+      if (justPressed(3)) this.teaPressed = true;
+    } else if (this.mode === 'explore') {
+      if (justPressed(0)) this.triggerInteract();
+      if (justPressed(2)) this.toggleSoulSight();
+      if (justPressed(3)) this.talkToAuren();
+      if (justPressed(8)) this.setModal('map');
+    }
+
+    this.prevPadButtons = pad.buttons.map((b) => Boolean(b.pressed));
+  }
+
   private loop(now: number): void {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
 
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    // Keep backing canvas pixel-locked to rendered CSS size on mobile orientation / URL-bar shifts
+    const cw = Math.max(1, Math.round(this.canvas.clientWidth || window.innerWidth));
+    const ch = Math.max(1, Math.round(this.canvas.clientHeight || window.innerHeight));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (cw !== this.viewW || ch !== this.viewH || dpr !== this.lastCanvasDpr) {
+      this.handleResize();
+    }
+    const w = this.viewW;
+    const h = this.viewH;
+
+    this.pollGamepad();
 
     if (this.mode === 'title') {
       if (this.isTitleDawnSky()) {
@@ -1082,12 +1219,15 @@ export class Game {
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) my -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) my += 1;
 
-    // Optional Gamepad API support
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const pad = pads[0];
+    const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+    const pad = pads.find((p) => p && p.connected);
     if (pad) {
       if (Math.abs(pad.axes[0] ?? 0) > 0.2) mx += pad.axes[0];
       if (Math.abs(pad.axes[1] ?? 0) > 0.2) my += pad.axes[1];
+      if (pad.buttons[14]?.pressed) mx -= 1;
+      if (pad.buttons[15]?.pressed) mx += 1;
+      if (pad.buttons[12]?.pressed) my -= 1;
+      if (pad.buttons[13]?.pressed) my += 1;
     }
 
     const len = Math.hypot(mx, my);
@@ -1137,6 +1277,10 @@ export class Game {
             : 'stone';
         this.audio.playSfx('step', surface);
       }
+    }
+
+    if (!isMoving) {
+      this.stepAccum = Math.min(this.stepAccum, 0.08);
     }
 
     // Check room exits
@@ -1192,7 +1336,7 @@ export class Game {
 
       const d = Math.hypot(p.x - this.state.playerX, p.y - this.state.playerY);
       const reach = p.kind === 'banquet_table' ? 120 : p.kind === 'great_bell' ? 105 : 78;
-      if (d < reach && d < bestDist + 18) {
+      if (d < reach && d < bestDist) {
         bestDist = d;
         if (p.shardId) {
           const sid = p.shardId;
@@ -1307,10 +1451,18 @@ export class Game {
     let changed = false;
     while (this.dialogueCharAccum >= 1 && this.dialogueCharIndex < line.text.length) {
       const ch = line.text[this.dialogueCharIndex];
-      const lookahead = line.text.slice(this.dialogueCharIndex, this.dialogueCharIndex + 16);
-      const moodHint = lookahead.includes('?') ? 'question' : lookahead.includes('!') ? 'exclaim' : 'normal';
+      const rem = line.text.slice(this.dialogueCharIndex);
+      const stopIdx = rem.search(/[.!?]/);
+      const sentenceSeg = stopIdx >= 0 ? rem.slice(0, stopIdx + 1) : rem.slice(0, 16);
+      const moodHint = sentenceSeg.includes('?') ? 'question' : sentenceSeg.includes('!') ? 'exclaim' : 'normal';
       this.dialogueCharIndex += 1;
-      this.dialogueCharAccum -= ch === '.' || ch === '!' || ch === '?' ? 5 : ch === ',' || ch === ';' ? 2.5 : 1;
+      const pauseUnits =
+        ch === '.' || ch === '!' || ch === '?'
+          ? 5
+          : ch === ',' || ch === ';' || ch === ':'
+          ? 2.6
+          : 1;
+      this.dialogueCharAccum -= pauseUnits;
       this.audio.playVoiceBlip(line.voice, ch, moodHint);
       changed = true;
     }

@@ -91,14 +91,28 @@ export class PrologueRenderer {
     ctx.fillStyle = '#050811';
     ctx.fillRect(0, 0, w, h);
 
-    // Responsive framing that never collides with .prologue-panel (bottom) or .prologue-skip (top-right)
-    const panelReserve = Math.min(260, Math.max(198, h * 0.37));
-    const topMargin = Math.max(28, Math.min(60, h * 0.08));
-    const availH = Math.max(120, h - panelReserve - topMargin - 16);
-    const frameW = Math.min(720, Math.max(260, w - 48));
+    // Responsive DOM-measured framing so illustration NEVER overlaps Skip button or .prologue-panel
+    let topMargin = Math.max(48, Math.min(64, h * 0.1));
+    let bottomEdge = h - Math.min(280, Math.max(198, h * 0.39));
+
+    if (typeof document !== 'undefined') {
+      const skip = document.querySelector('.prologue-skip') as HTMLElement | null;
+      const panel = document.querySelector('.prologue-panel') as HTMLElement | null;
+      if (skip) {
+        const sb = skip.getBoundingClientRect().bottom;
+        if (sb > 16 && sb < h * 0.3) topMargin = sb + 10;
+      }
+      if (panel) {
+        const pt = panel.getBoundingClientRect().top;
+        if (pt > topMargin + 60 && pt < h) bottomEdge = pt - 12;
+      }
+    }
+
+    const availH = Math.max(90, bottomEdge - topMargin);
+    const frameW = Math.min(720, Math.max(240, w - 28));
     const frameH = Math.min(340, Math.round(availH));
     const fx = Math.round((w - frameW) / 2);
-    const fy = Math.round(topMargin + Math.max(0, (availH - frameH) * 0.45));
+    const fy = Math.round(topMargin + Math.max(0, (availH - frameH) * 0.48));
 
     ctx.save();
     ctx.beginPath();

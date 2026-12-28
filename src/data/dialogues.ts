@@ -1272,33 +1272,45 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   },
   npc_sable_cathedral: {
     id: 'npc_sable_cathedral',
-    lines: (state: GameState): DialogueLine[] => [
-      {
-        speaker: 'Sable',
-        voice: 'sable',
-        expression: 'warm',
-        text: 'Made it all the way to the Cathedral, huh? Look at the water here: no ripples except the ones you make.',
-      },
-      {
-        speaker: 'Sable',
-        voice: 'sable',
-        expression: 'neutral',
-        text: state.flags['crypt_unlocked']
-          ? 'You opened the stairway beneath the nave! Whatever you find down there, carry it with both hands.'
-          : 'By the way, my compass spins wildly near the northwest floor seal. If you\'ve gathered enough memories or shards, inspect it. There\'s a whole hidden room below us.',
-      },
-      {
-        speaker: 'Sable',
-        voice: 'sable',
-        expression: state.shatteredSpirits.length >= 2 ? 'sad' : 'warm',
-        text:
-          state.soothedSpirits.length >= 3
-            ? 'People all the way back in Lyr say the air feels lighter since you passed through. Whatever waits on the Quiet Sea... I\'m glad I met you on the arches, Nio.'
-            : state.shatteredSpirits.length >= 2
-            ? 'You cut through the valley fast, Nio. Just remember... you don\'t have to break everything that scares you. Be careful out on the Quiet Sea.'
-            : 'And Nio? Whatever happens out on the Quiet Sea... I\'m glad I met you on the arches.',
-      },
-    ],
+    lines: (state: GameState): DialogueLine[] => {
+      if (state.epilogueMode) {
+        return [
+          {
+            speaker: 'Sable',
+            voice: 'sable',
+            expression: 'warm',
+            text: 'Look at how the stained glass throws real morning gold across the water now! Stay as long as you want, Nio.',
+          },
+        ];
+      }
+      return [
+        {
+          speaker: 'Sable',
+          voice: 'sable',
+          expression: 'warm',
+          text: 'Made it all the way to the Cathedral, huh? Look at the water here: no ripples except the ones you make.',
+        },
+        {
+          speaker: 'Sable',
+          voice: 'sable',
+          expression: 'neutral',
+          text: state.flags['crypt_unlocked']
+            ? 'You opened the stairway beneath the nave! Whatever you find down there, carry it with both hands.'
+            : 'By the way, my compass spins wildly near the northwest floor seal. If you\'ve gathered enough memories or shards, inspect it. There\'s a whole hidden room below us.',
+        },
+        {
+          speaker: 'Sable',
+          voice: 'sable',
+          expression: state.shatteredSpirits.length >= 2 ? 'sad' : 'warm',
+          text:
+            state.soothedSpirits.length >= 3
+              ? 'People all the way back in Lyr say the air feels lighter since you passed through. Whatever waits on the Quiet Sea... I\'m glad I met you on the arches, Nio.'
+              : state.shatteredSpirits.length >= 2
+              ? 'You cut through the valley fast, Nio. Just remember... you don\'t have to break everything that scares you. Be careful out on the Quiet Sea.'
+              : 'And Nio? Whatever happens out on the Quiet Sea... I\'m glad I met you on the arches.',
+        },
+      ];
+    },
   },
 
   inspect_lyra_tomb: {
@@ -1376,6 +1388,17 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   campfire_farewell: {
     id: 'campfire_farewell',
     lines: (state: GameState): DialogueLine[] => {
+      if (state.epilogueMode) {
+        return [
+          {
+            speaker: 'Narrator',
+            voice: 'narrator',
+            text: 'Warm ash rests inside the stone ring beside two tin cups. Sunlight glints gently off the open eastern horizon.',
+            delta: { hp: 999, tea: 4 },
+            effect: 'heal',
+          },
+        ];
+      }
       if (state.flags['had_campfire_talk']) {
         return [
           {
@@ -1400,7 +1423,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'warm',
-          text: 'Do you remember when you fell into the cellar? You apologized to the floor planks for breaking them.',
+          text: 'Do you remember when you fell into the cellar? You muttered an apology to the rotten pier planks for breaking them.',
         },
         {
           speaker: 'Nio',
@@ -1532,7 +1555,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   finale_choice_soothe: {
     id: 'finale_choice_soothe',
     lines: (state: GameState): DialogueLine[] => {
-      const hasSecret = !!state.flags['lyra_blessing'] && state.loreUnlocked.length >= 12;
+      const hasSecret = !!state.flags['lyra_blessing'] && state.loreUnlocked.length >= 10;
       return [
         {
           speaker: 'Narrator',
@@ -1544,7 +1567,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'warm',
-          text: 'You stood your ground... without borrowing a single spark from me. Gods, Nio, you were never weak. You just needed someone to remind you until you believed it yourself.',
+          text: 'You stood your ground... without borrowing a single spark from me. Oh, Nio, you were never weak. You just needed someone to remind you until you believed it yourself.',
         },
         {
           speaker: 'Auren',
@@ -1665,6 +1688,15 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   interact_great_bell: {
     id: 'interact_great_bell',
     lines: (state: GameState): DialogueLine[] => {
+      if (state.epilogueMode) {
+        return [
+          {
+            speaker: 'Narrator',
+            voice: 'narrator',
+            text: 'The Great Dusk-Bell sways softly in the clean morning breeze, its warm bronze quiet after a century of silence.',
+          },
+        ];
+      }
       if (state.flags['finale_complete']) {
         return [
           {

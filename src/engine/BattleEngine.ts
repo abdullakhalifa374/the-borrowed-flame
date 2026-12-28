@@ -190,7 +190,10 @@ export class BattleEngine {
   private spawnTimer = 0;
   private patternStep = 0;
   private constellationSeq = 1;
-  private chimeRespawnTimer = 0;
+  private memoryRespawnTimer = 0;
+  private strikeRespawnTimer = 0;
+  private topSafeReserve = 128;
+  private bottomSafeReserve = 96;
   private bossShake = 0;
   private hurtFlash = 0;
   private screenFlash = 0;
@@ -283,7 +286,7 @@ export class BattleEngine {
     if (this.resolving) return;
     if (this.def.isFinale) {
       this.audio.playSfx('puzzle_fail');
-      this.showWhisper('The brass lantern is empty in your hand, Auren is standing across from you now.');
+      this.showWhisper('The brass lantern is empty in your hand; Auren is standing across from you now.');
       this.onUiUpdate();
       return;
     }
@@ -427,9 +430,10 @@ export class BattleEngine {
     }
 
     // Random rejection sampling first for lively organic placement
+    const minSep = this.arenaR < 110 ? 1.85 : MIN_CHIME_SEPARATION;
     for (let attempt = 0; attempt < 40; attempt++) {
       const cand = Math.random() * Math.PI * 2;
-      if (forbidden.every((f) => this.angleDiff(cand, f) >= MIN_CHIME_SEPARATION)) {
+      if (forbidden.every((f) => this.angleDiff(cand, f) >= minSep)) {
         return cand;
       }
     }
@@ -490,7 +494,7 @@ export class BattleEngine {
     const progress = Math.max(this.soothe / this.def.sootheTarget, 1 - this.bossHp / this.def.maxHp);
     if (progress >= 0.7 && this.finaleStage < 3) {
       this.finaleStage = 3;
-      this.audio.setTheme('finale_3');
+      this.audio.setTheme('finale_3', true);
       // Softly clear aggressive projectiles so Stage 3 immediately breathes
       this.telegraphs = [];
       this.hazards = this.hazards.filter((h) => h.kind === 'petal' || h.kind === 'falling_star');
@@ -508,7 +512,7 @@ export class BattleEngine {
       this.showWhisper('The storm slows into drifting golden petals... step close to Auren.');
     } else if (progress >= 0.34 && this.finaleStage < 2) {
       this.finaleStage = 2;
-      this.audio.setTheme('finale_2');
+      this.audio.setTheme('finale_2', true);
       this.timeFreezeCd = 3.2;
       this.shockwaves.push({
         x: this.cx,
@@ -608,38 +612,38 @@ export class BattleEngine {
   }
 
   private updateResponsiveLayout(canvasW: number, canvasH: number): void {
-    // Dynamically fit Circular Bell-Astrolabe cleanly between top header (~128px) and bottom footer (~96px)
     let topReserve = Math.min(128, canvasH * 0.34);
     let bottomReserve = Math.min(96, canvasH * 0.26);
 
-    // If DOM overlays are already laid out, read exact edges so we never clip on any device or aspect ratio
     if (typeof document !== 'undefined') {
       const header = document.querySelector('.astrolabe-header') as HTMLElement | null;
       const footer = document.querySelector('.astrolabe-footer') as HTMLElement | null;
       if (header) {
         const hb = header.getBoundingClientRect().bottom;
-        if (hb > 36 && hb < canvasH * 0.48) {
+        if (hb > 32 && hb < canvasH * 0.65) {
           topReserve = hb + 8;
         }
       }
       if (footer) {
         const ft = footer.getBoundingClientRect().top;
-        if (ft > canvasH * 0.52 && ft < canvasH - 24) {
+        if (ft > topReserve + 72 && ft < canvasH - 18) {
           bottomReserve = canvasH - ft + 8;
         }
       }
     }
 
-    const usableH = Math.max(112, canvasH - topReserve - bottomReserve);
-    const usableW = Math.max(180, canvasW - 36);
+    this.topSafeReserve = topReserve;
+    this.bottomSafeReserve = bottomReserve;
+
+    const usableH = Math.max(92, canvasH - topReserve - bottomReserve);
+    const usableW = Math.max(180, canvasW - 24);
 
     const newCx = canvasW * 0.5;
     const newCy = topReserve + usableH * 0.5;
-    // Leave 14px radial margin for outer engraved compass ring + progress arc (arenaR + 10)
-    const maxRByH = usableH * 0.5 - 14;
-    const maxRByW = usableW * 0.5 - 14;
-    const newArenaR = Math.max(58, Math.min(235, maxRByH, maxRByW));
-    const newInnerR = Math.max(22, Math.min(68, newArenaR * 0.30));
+    const maxRByH = usableH * 0.5 - 12;
+    const maxRByW = usableW * 0.5 - 12;
+    const newArenaR = Math.max(46, Math.min(235, maxRByH, maxRByW));
+    const newInnerR = Math.max(18, Math.min(68, newArenaR * 0.30));
 
     // If viewport resized mid-duel, shift player smoothly with the arena center
     if (this.initializedPos && (Math.abs(newCx - this.prevCx) > 0.5 || Math.abs(newCy - this.prevCy) > 0.5)) {
@@ -888,18 +892,28 @@ export class BattleEngine {
       return;
     }
 
-    // Update Harmonic Astrolabe Chimes (stand inside to resonate!)
-    this.chimeRespawnTimer += dt;
-    if (this.chimes.filter((c) => c.kind === 'memory').length < 1 && !this.isSootheReady() && this.chimeRespawnTimer > 0.9) {
-      this.spawnChime('memory');
-      this.chimeRespawnTimer = 0;
-    }
-    if (this.chimes.filter((c) => c.kind === 'strike').length < 1 && this.chimeRespawnTimer > 1.1) {
-      this.spawnChime('strike');
-      this.chimeRespawnTimer = 0;
+    // Update Harmonic Astrolabe Chimes (separate respawn timers so neither delays the other)
+    if (this.chimes.filter((c) => c.kind === 'memory').length < 1 && !this.isSootheReady()) {
+      this.memoryRespawnTimer += dt;
+      if (this.memoryRespawnTimer > 0.9) {
+        this.spawnChime('memory');
+        this.memoryRespawnTimer = 0;
+      }
+    } else {
+      this.memoryRespawnTimer = 0;
     }
 
-    const chimeHitR = 34 * Math.max(0.76, this.getArenaScale());
+    if (this.chimes.filter((c) => c.kind === 'strike').length < 1) {
+      this.strikeRespawnTimer += dt;
+      if (this.strikeRespawnTimer > 1.05) {
+        this.spawnChime('strike');
+        this.strikeRespawnTimer = 0;
+      }
+    } else {
+      this.strikeRespawnTimer = 0;
+    }
+
+    const chimeHitR = Math.max(17, Math.min(34, this.arenaR * 0.24));
     for (let i = this.chimes.length - 1; i >= 0; i--) {
       const ch = this.chimes[i];
       ch.pulse += dt * 3;
@@ -1047,8 +1061,9 @@ export class BattleEngine {
   }
 
   private hurtPlayer(): void {
-    const dmg = this.def.isFinale && this.finaleStage === 3 ? 4 : this.settings.gentleFlame ? 8 : 12;
-    this.playerHp = Math.max(0, this.playerHp - dmg);
+    const isFinalStage3 = !!(this.def.isFinale && this.finaleStage === 3);
+    const dmg = isFinalStage3 ? 3 : this.settings.gentleFlame ? 8 : 12;
+    this.playerHp = isFinalStage3 ? Math.max(1, this.playerHp - dmg) : Math.max(0, this.playerHp - dmg);
     this.player.invuln = 0.85;
     this.hurtFlash = 0.42;
     this.hitStopTimer = HIT_STOP_SECONDS;
@@ -1263,7 +1278,7 @@ export class BattleEngine {
           color: '#7ee3b8',
           lineWidth: 3.5,
         });
-        this.showWhisper('Their storm has quieted, step into the center (or press E) to let them rest.');
+        this.showWhisper('Their storm has quieted. Step into the center or activate Release to let them rest.');
       }
     } else {
       const dmg = this.aurenShiftActive ? 42 : 26;
@@ -1271,8 +1286,9 @@ export class BattleEngine {
       this.bossShake = 0.48;
       this.hitStopTimer = HIT_STOP_SECONDS;
       this.resolveGained += 1;
-      if (this.def.isFinale) {
-        this.soothe = Math.min(this.def.sootheTarget, this.soothe + 14);
+      if (this.def.isFinale && this.soothe < this.def.sootheTarget - 5) {
+        // Keep strike-sourced soothe just below sootheTarget so Strike runs don't hijack into the Soothe choice
+        this.soothe = Math.min(this.def.sootheTarget - 5, this.soothe + 14);
       }
       const col = this.aurenShiftActive ? '#84c5ff' : '#ecc06e';
       this.audio.playSfx(this.aurenShiftActive ? 'crit' : 'strike');
@@ -1592,6 +1608,7 @@ export class BattleEngine {
           color: '#bfb5e6',
           kind: 'constellation',
           angle: a1,
+          angles: [a1, a1 + Math.PI, a2, a2 + Math.PI],
           onFire: () => {
             const arms: Array<[number, string]> = [
               [a1, '#bfb5e6'],
@@ -1630,6 +1647,7 @@ export class BattleEngine {
           color: '#a8dcff',
           kind: 'constellation',
           angle: base,
+          angles: [0, 1, 2].map((p) => base + (p * Math.PI * 2) / 3),
           onFire: () => {
             // 3 linked constellation pairs (6 graceful orbiting stars!)
             for (let p = 0; p < 3; p++) {
@@ -1993,7 +2011,7 @@ export class BattleEngine {
 
       ctx.save();
       ctx.translate(x, y);
-      const r = (24 * Math.max(0.76, scale)) + Math.sin(ch.pulse) * 2.2;
+      const r = (Math.max(15, Math.min(24, this.arenaR * 0.16))) + Math.sin(ch.pulse) * 1.8;
       const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r + 10);
       g.addColorStop(0, isMem ? 'rgba(126, 227, 184, 0.3)' : 'rgba(236, 192, 110, 0.3)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -2042,9 +2060,9 @@ export class BattleEngine {
       const pillW = maxTextW + padX * 2;
       const pillH = lines.length * lineH + 5;
       const clampedX = Math.max(pillW * 0.5 + 8, Math.min(w - pillW * 0.5 - 8, x));
-      // Place pill above chime if chime is near the very bottom of the ring on short viewports
-      const placeAbove = y + r + pillH + 10 > this.cy + this.arenaR + 12;
-      const pillTopY = placeAbove ? y - r - pillH - 6 : y + r + 6;
+      const placeAbove = y + r + pillH + 10 > h - this.bottomSafeReserve - 4 || y + r + pillH + 10 > this.cy + this.arenaR + 12;
+      const rawTopY = placeAbove ? y - r - pillH - 6 : y + r + 6;
+      const pillTopY = Math.max(this.topSafeReserve + 4, Math.min(h - this.bottomSafeReserve - pillH - 4, rawTopY));
 
       ctx.fillStyle = 'rgba(7, 11, 22, 0.84)';
       ctx.strokeStyle = isMem ? 'rgba(126, 227, 184, 0.52)' : 'rgba(236, 192, 110, 0.48)';
@@ -2373,19 +2391,28 @@ export class BattleEngine {
           ctx.globalAlpha = pulse * 0.92;
         }
       } else if (tg.kind === 'constellation') {
-        ctx.globalAlpha = pulse * 0.7;
+        ctx.globalAlpha = pulse * 0.72;
         ctx.lineWidth = 1.6;
-        const pts = 5;
-        const r = this.innerR + 10;
-        ctx.beginPath();
-        for (let i = 0; i <= pts; i++) {
-          const a = tg.angle + (i * Math.PI * 2) / pts;
-          const px = this.cx + Math.cos(a) * r;
-          const py = this.cy + Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+        if (tg.angles && tg.angles.length > 0) {
+          for (const a of tg.angles) {
+            ctx.beginPath();
+            ctx.moveTo(this.cx + Math.cos(a) * (this.innerR * 0.72), this.cy + Math.sin(a) * (this.innerR * 0.72));
+            ctx.lineTo(this.cx + Math.cos(a) * (this.innerR + 18), this.cy + Math.sin(a) * (this.innerR + 18));
+            ctx.stroke();
+          }
+        } else {
+          const pts = 5;
+          const r = this.innerR + 10;
+          ctx.beginPath();
+          for (let i = 0; i <= pts; i++) {
+            const a = tg.angle + (i * Math.PI * 2) / pts;
+            const px = this.cx + Math.cos(a) * r;
+            const py = this.cy + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
       }
 
       // Floor coal-zone previews (used by Hearth coal_zone AND Auren Stage 1 dual fan+coal callback)
@@ -2478,8 +2505,6 @@ export class BattleEngine {
         ctx.save();
         ctx.globalAlpha = fadeOut * (hz.aurenAbsorbed ? 0.42 : 0.95);
         ctx.strokeStyle = hz.color;
-        ctx.shadowColor = hz.color;
-        ctx.shadowBlur = 12;
         ctx.lineCap = 'round';
         ctx.lineWidth = hz.kind === 'tidal_arc' ? 6.5 : 4.5;
 
@@ -2517,8 +2542,6 @@ export class BattleEngine {
       }
 
       ctx.save();
-      ctx.shadowColor = hz.color;
-      ctx.shadowBlur = 10;
 
       if (hz.kind === 'inward_shard') {
         // Faceted inward-pointing mirror diamond needle

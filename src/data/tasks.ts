@@ -1,17 +1,7 @@
 import { GameState } from '../types';
 
-export interface GameTask {
-  id: string;
-  title: string;
-  detail: string;
-  done: boolean;
-  active?: boolean;
-}
-
 export interface TaskSnapshot {
   currentMain: { title: string; detail: string };
-  mainTasks: GameTask[];
-  sideTasks: GameTask[];
 }
 
 export function getTasks(state: GameState): TaskSnapshot {
@@ -19,112 +9,111 @@ export function getTasks(state: GameState): TaskSnapshot {
     return {
       currentMain: {
         title: 'Walk the Sunlit Vale',
-        detail: 'Visit Maren at the Wharf and your friends in the Village of Lyr.',
+        detail: 'Wander the sunlit coast and speak with your friends beneath the first morning sky.',
       },
-      mainTasks: [
-        { id: 't_epilogue', title: 'Walk the Sunlit Vale', detail: 'Speak with old friends beneath the first morning sun.', done: false, active: true },
-      ],
-      sideTasks: [],
     };
   }
 
-  const leftCellar = state.visitedRooms.includes('wharf_pier');
-  const bell1 = !!state.flags['bell_1_rung'];
-  const bell2 = !!state.flags['bell_2_rung'];
-  const chimesSolved = !!state.flags['chime_puzzle_solved'];
-  const bell3 = !!state.flags['bell_3_rung'];
-  const bell4 = !!state.flags['bell_4_rung'];
-  const campfire = !!state.flags['had_campfire_talk'];
-  const finale = !!state.flags['finale_complete'];
+  if (!state.visitedRooms.includes('wharf_pier')) {
+    return {
+      currentMain: {
+        title: 'Find a Way Out',
+        detail: 'Follow the stone stairs north from the flooded cellar.',
+      },
+    };
+  }
 
-  const rawMain: Array<{ id: string; title: string; detail: string; done: boolean }> = [
-    {
-      id: 'm_cellar',
-      title: 'Escape the Flooded Cellar',
-      detail: 'Climb the stone stairs north to the Drowned Wharf and speak with Old Maren.',
-      done: leftCellar,
-    },
-    {
-      id: 'm_bell1',
-      title: 'Ring the First Bell (Reedmere)',
-      detail: 'Head east from the Wharf into Reedmere. Use Soul Sight to cross the broken bridge and ring the Bell of Arrival.',
-      done: bell1,
-    },
-    {
-      id: 'm_bell2',
-      title: 'Ring the Second Bell (Village of Lyr)',
-      detail: 'Travel north into Lyr, visit Talia & Corin, then enter the Empty Banquet Hall east to awaken the Bell of Warmth.',
-      done: bell2,
-    },
-    {
-      id: 'm_chimes',
-      title: 'Unlock the Viaduct Gallery',
-      detail: 'Go east from Lyr onto the Clockwork Viaduct and strike the Three Bronze Chimes in the Keeper\'s chord.',
-      done: chimesSolved,
-    },
-    {
-      id: 'm_bell3',
-      title: 'Ring the Third Bell (Clocktower)',
-      detail: 'Cross the Broken Span using Soul Sight and reach the Stopped Clocktower to awaken the Bell of Hours.',
-      done: bell3,
-    },
-    {
-      id: 'm_bell4',
-      title: 'Ring the Fourth Bell (Glass Orchard)',
-      detail: 'Climb north into the Glass Orchard, inspect the memory grove, and face the Hall of Reflections.',
-      done: bell4,
-    },
-    {
-      id: 'm_campfire',
-      title: 'Rest at the Dusk Overlook',
-      detail: 'Cross the Sunken Cathedral east to the pier and sit by the campfire with Auren.',
-      done: campfire,
-    },
-    {
-      id: 'm_bell5',
-      title: 'Cross the Quiet Sea',
-      detail: 'Step east onto the mirror ocean toward the Great Dusk-Bell.',
-      done: finale,
-    },
-  ];
-
-  let foundActive = false;
-  let currentMain = { title: 'Cross the Quiet Sea', detail: 'Step east toward the Great Dusk-Bell.' };
-  const mainTasks: GameTask[] = rawMain.map((t) => {
-    if (!t.done && !foundActive) {
-      foundActive = true;
-      currentMain = { title: t.title, detail: t.detail };
-      return { ...t, active: true };
+  if (!state.flags['bell_1_rung']) {
+    if (!state.visitedRooms.includes('reedmere_path')) {
+      return {
+        currentMain: {
+          title: 'Explore the Wharf',
+          detail: 'Speak with the builder by the hull, then follow the timber road east into the mist.',
+        },
+      };
     }
-    return { ...t, active: false };
-  });
+    return {
+      currentMain: {
+        title: 'Cross the Broken Crossing',
+        detail: 'Use Soul Sight to reveal the hidden span across the reedwater and awaken the bell beyond.',
+      },
+    };
+  }
 
-  const sideTasks: GameTask[] = [
-    {
-      id: 's_ledger',
-      title: 'Secrets of the Archive',
-      detail: 'Use Soul Sight along the north wall inside Corin\'s Archive in Lyr.',
-      done: state.loreUnlocked.includes('lore_hearth_oath'),
-    },
-    {
-      id: 's_letter',
-      title: 'Talia\'s Hidden Note',
-      detail: 'Use Soul Sight inside Talia\'s Teahouse to uncover what waits behind the frame.',
-      done: !!state.flags['found_talia_letter'],
-    },
-    {
-      id: 's_shards',
-      title: `Gather Memory Shards (${state.shardsFound.length}/12)`,
-      detail: 'Find crystallized echoes hidden across the Vale, some appear only in Soul Sight.',
-      done: state.shardsFound.length >= 12,
-    },
-    {
-      id: 's_crypt',
-      title: 'The Bricked Stairway',
-      detail: 'Unseal the hidden Crypt beneath the Sunken Cathedral Nave (requires 5 Shards or 10 Constellation memories).',
-      done: !!state.flags['boss_echo_done'],
-    },
-  ];
+  if (!state.flags['bell_2_rung']) {
+    if (!state.visitedRooms.includes('lyr_square')) {
+      return {
+        currentMain: {
+          title: 'Follow the Road North',
+          detail: 'Take the northern lantern path out of Reedmere.',
+        },
+      };
+    }
+    if (!state.visitedRooms.includes('lyr_hearth_hall')) {
+      return {
+        currentMain: {
+          title: 'Visit the Village',
+          detail: 'Speak with the villagers in Lyr and investigate the tall doors along the eastern lane.',
+        },
+      };
+    }
+    return {
+      currentMain: {
+        title: 'Quiet the Eastern Hall',
+        detail: 'Face the lingering grief inside the Banquet Hall.',
+      },
+    };
+  }
 
-  return { currentMain, mainTasks, sideTasks };
+  if (!state.flags['chime_puzzle_solved']) {
+    return {
+      currentMain: {
+        title: 'Travel East from Lyr',
+        detail: 'Follow the eastern stone arches past the village and listen closely to the bronze chimes.',
+      },
+    };
+  }
+
+  if (!state.flags['bell_3_rung']) {
+    return {
+      currentMain: {
+        title: 'Cross the Stone Span',
+        detail: 'Continue east along the arches toward the silent tower.',
+      },
+    };
+  }
+
+  if (!state.flags['bell_4_rung']) {
+    return {
+      currentMain: {
+        title: 'Ascend Beyond the Tower',
+        detail: 'Step through the northern doorway from the clocktower landing.',
+      },
+    };
+  }
+
+  if (!state.visitedRooms.includes('cathedral_nave')) {
+    return {
+      currentMain: {
+        title: 'Continue Eastward',
+        detail: 'Walk through the eastern archway beyond the mirror hall.',
+      },
+    };
+  }
+
+  if (!state.flags['had_campfire_talk']) {
+    return {
+      currentMain: {
+        title: 'Walk Toward the Sea',
+        detail: 'Cross the flooded nave to its eastern overlook and rest beside the fire.',
+      },
+    };
+  }
+
+  return {
+    currentMain: {
+      title: 'Step onto the Quiet Sea',
+      detail: 'Walk east across the still water when you are ready.',
+    },
+  };
 }

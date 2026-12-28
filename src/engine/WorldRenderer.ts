@@ -144,19 +144,21 @@ export class WorldRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // 5. Midground Viaduct Arches silhouette (Left)
+    // 5. Midground Viaduct Arches silhouette (Left, clamped to left headland so it never hits Nio/Bell on mobile)
     ctx.save();
     ctx.fillStyle = '#090e1c';
-    const archSpan = Math.max(58, Math.min(82, w * 0.062));
+    const maxBridgeW = Math.min(w * 0.32, 300);
+    const archSpan = Math.max(44, Math.min(82, maxBridgeW / 4.2));
+    const archCount = Math.max(2, Math.min(4, Math.floor((maxBridgeW - 16) / archSpan)));
     const archTop = horizonY - 78;
-    ctx.fillRect(0, archTop, archSpan * 4.6, 11);
-    for (let a = 0; a < 5; a++) {
-      const px = a * archSpan + 16;
-      ctx.fillRect(px, archTop + 8, 12, 72);
-      if (a < 4) {
+    ctx.fillRect(0, archTop, archSpan * archCount + 22, 11);
+    for (let a = 0; a <= archCount; a++) {
+      const px = a * archSpan + 12;
+      ctx.fillRect(px, archTop + 8, 11, 72);
+      if (a < archCount) {
         ctx.beginPath();
-        ctx.arc(px + 6 + archSpan * 0.5, archTop + 36, archSpan * 0.42, Math.PI, 0);
-        ctx.lineWidth = 9;
+        ctx.arc(px + 5.5 + archSpan * 0.5, archTop + 36, archSpan * 0.42, Math.PI, 0);
+        ctx.lineWidth = 8;
         ctx.strokeStyle = '#090e1c';
         ctx.stroke();
       }
@@ -439,24 +441,26 @@ export class WorldRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Warm golden rim along Viaduct arches (Left) & Great Bell Tower (Right)
+    // Warm golden rim along Viaduct arches (Left, clamped to left headland on mobile) & Great Bell Tower (Right)
     ctx.fillStyle = '#24253a';
-    const archSpan = Math.max(54, Math.min(78, w * 0.06));
+    const maxBridgeW = Math.min(w * 0.32, 280);
+    const archSpan = Math.max(42, Math.min(78, maxBridgeW / 4.0));
+    const archCount = Math.max(2, Math.min(3, Math.floor((maxBridgeW - 14) / archSpan)));
     const archTop = horizonY - 72;
-    ctx.fillRect(0, archTop, archSpan * 4.2, 10);
-    for (let a = 0; a < 4; a++) {
-      const px = a * archSpan + 14;
-      ctx.fillRect(px, archTop + 8, 11, 66);
-      if (a < 3) {
+    ctx.fillRect(0, archTop, archSpan * archCount + 20, 10);
+    for (let a = 0; a <= archCount; a++) {
+      const px = a * archSpan + 12;
+      ctx.fillRect(px, archTop + 8, 10, 66);
+      if (a < archCount) {
         ctx.beginPath();
-        ctx.arc(px + 5.5 + archSpan * 0.5, archTop + 34, archSpan * 0.42, Math.PI, 0);
+        ctx.arc(px + 5 + archSpan * 0.5, archTop + 34, archSpan * 0.42, Math.PI, 0);
         ctx.lineWidth = 8;
         ctx.strokeStyle = '#24253a';
         ctx.stroke();
       }
     }
     ctx.fillStyle = 'rgba(255, 224, 158, 0.42)';
-    ctx.fillRect(0, archTop, archSpan * 4.2, 2);
+    ctx.fillRect(0, archTop, archSpan * archCount + 20, 2);
 
     // Great Bell glinting in dawn light on right headland
     const bellX = w * 0.8;
@@ -592,8 +596,11 @@ export class WorldRenderer {
     ctx.fillStyle = state.epilogueMode ? '#293b59' : '#050811';
     ctx.fillRect(0, 0, w, h);
 
+    const camX = Math.round(camera.x - camera.shakeX);
+    const camY = Math.round(camera.y - camera.shakeY);
+
     ctx.save();
-    ctx.translate(Math.round(-camera.x + camera.shakeX), Math.round(-camera.y + camera.shakeY));
+    ctx.translate(-camX, -camY);
 
     // 1. Textured Handcrafted Floor + Setpiece Floor Storytelling
     this.drawFloor(ctx, room, state);
@@ -709,8 +716,8 @@ export class WorldRenderer {
 
     ctx.restore();
 
-    // 8. High-contrast Colored Additive Lighting Pass + Subtle Framing Vignette
-    this.drawLighting(ctx, w, h, room, state, soulSight, camera);
+    // 8. High-contrast Colored Additive Lighting Pass + Subtle Framing Vignette (exact rounded camera coords)
+    this.drawLighting(ctx, w, h, room, state, soulSight, { x: camX, y: camY, shakeX: 0, shakeY: 0 });
   }
 
   private drawBridgeSpan(
@@ -2281,23 +2288,25 @@ export class WorldRenderer {
       return;
     }
 
-    if (this.lightCanvas.width !== w || this.lightCanvas.height !== h) {
-      this.lightCanvas.width = w;
-      this.lightCanvas.height = h;
+    const lw = Math.max(1, Math.floor(w));
+    const lh = Math.max(1, Math.floor(h));
+    if (this.lightCanvas.width !== lw || this.lightCanvas.height !== lh) {
+      this.lightCanvas.width = lw;
+      this.lightCanvas.height = lh;
     }
     const lctx = this.lightCtx;
-    lctx.clearRect(0, 0, w, h);
+    lctx.clearRect(0, 0, lw, lh);
 
     const darkness = soulSight ? Math.min(0.66, room.darkness + 0.04) : Math.min(0.68, room.darkness);
     lctx.globalCompositeOperation = 'source-over';
     lctx.fillStyle = soulSight ? `rgba(11, 10, 32, ${darkness})` : `rgba(5, 8, 18, ${darkness})`;
-    lctx.fillRect(0, 0, w, h);
+    lctx.fillRect(0, 0, lw, lh);
 
     lctx.globalCompositeOperation = 'destination-out';
     const punch = (wx: number, wy: number, radius: number, strength = 1) => {
-      const sx = wx - camera.x + camera.shakeX;
-      const sy = wy - camera.y + camera.shakeY;
-      if (sx < -radius || sx > w + radius || sy < -radius || sy > h + radius) return;
+      const sx = Math.round(wx - camera.x + camera.shakeX);
+      const sy = Math.round(wy - camera.y + camera.shakeY);
+      if (sx < -radius || sx > lw + radius || sy < -radius || sy > lh + radius) return;
       const g = lctx.createRadialGradient(sx, sy, radius * 0.1, sx, sy, radius);
       g.addColorStop(0, `rgba(0,0,0,${strength})`);
       g.addColorStop(0.58, `rgba(0,0,0,${strength * 0.62})`);
@@ -2318,9 +2327,9 @@ export class WorldRenderer {
       const flick = light.flicker ? 1 + Math.sin(this.time * 6.5 + light.x) * light.flicker : 1;
       const r = light.radius * flick;
       punch(light.x, light.y, r, light.intensity);
-      const sx = light.x - camera.x + camera.shakeX;
-      const sy = light.y - camera.y + camera.shakeY;
-      if (sx >= -r && sx <= w + r && sy >= -r && sy <= h + r) {
+      const sx = Math.round(light.x - camera.x + camera.shakeX);
+      const sy = Math.round(light.y - camera.y + camera.shakeY);
+      if (sx >= -r && sx <= lw + r && sy >= -r && sy <= lh + r) {
         activeLights.push({ sx, sy, r, color: light.color, intensity: light.intensity });
       }
     }
@@ -2332,8 +2341,8 @@ export class WorldRenderer {
     ctx.globalCompositeOperation = 'lighter';
 
     // 1. Player lantern spill
-    const px = state.playerX - camera.x + camera.shakeX;
-    const py = state.playerY - 16 - camera.y + camera.shakeY;
+    const px = Math.round(state.playerX - camera.x + camera.shakeX);
+    const py = Math.round(state.playerY - 16 - camera.y + camera.shakeY);
     const pg = ctx.createRadialGradient(px, py, 2, px, py, soulSight ? 210 : 165);
     if (soulSight) {
       pg.addColorStop(0, 'rgba(110, 176, 237, 0.24)');
