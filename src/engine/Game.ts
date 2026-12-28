@@ -7,9 +7,10 @@ import { createFreshGameState, SaveManager } from '../storage/SaveManager';
 import { DialogueChoice, DialogueLine, EndingId, GameState, MetaProgress, Rect, RoomDef, SettingsState } from '../types';
 import { UIManager } from '../ui/UIManager';
 import { BattleEngine, BattleResult } from './BattleEngine';
+import { PROLOGUE_SLIDES, PrologueRenderer } from './PrologueScene';
 import { WorldRenderer } from './WorldRenderer';
 
-type Mode = 'title' | 'explore' | 'dialogue' | 'battle' | 'ending';
+type Mode = 'title' | 'prologue' | 'explore' | 'dialogue' | 'battle' | 'ending';
 type ModalKind = 'journal' | 'map' | 'settings' | 'pause' | 'slots' | null;
 
 interface InteractTarget {
@@ -25,6 +26,8 @@ export class Game {
   private ui: UIManager;
   private audio: AudioEngine;
   private renderer: WorldRenderer;
+  private prologueRenderer = new PrologueRenderer();
+  private prologueIndex = 0;
 
   private meta: MetaProgress;
   private state: GameState | null = null;
@@ -82,6 +85,8 @@ export class Game {
       onReturnTitle: () => this.enterTitle(),
       onStartEpilogue: () => this.startEpilogue(),
       onSaveNow: () => this.saveNow(true),
+      onAdvancePrologue: () => this.advancePrologue(),
+      onSkipPrologue: () => this.finishPrologue(),
     });
 
     this.bindInput();
@@ -117,6 +122,15 @@ export class Game {
       if (this.activeModal) {
         if (code === 'Escape' || (code === 'KeyJ' && this.activeModal === 'journal') || (code === 'KeyM' && this.activeModal === 'map')) {
           this.setModal(null);
+        }
+        return;
+      }
+
+      if (this.mode === 'prologue') {
+        if (code === 'KeyE' || code === 'Space' || code === 'Enter' || code === 'KeyZ') {
+          this.advancePrologue();
+        } else if (code === 'Escape') {
+          this.finishPrologue();
         }
         return;
       }
@@ -225,7 +239,32 @@ export class Game {
     this.audio.playSfx('ui_select');
     this.state = createFreshGameState(slotId, this.meta.settings.gentleFlame);
     SaveManager.saveSlot(this.state);
-    this.enterRoom(this.state.roomId, this.state.playerX, this.state.playerY, true);
+    this.startPrologue();
+  }
+
+  private startPrologue(): void {
+    this.mode = 'prologue';
+    this.prologueIndex = 0;
+    this.audio.setTheme('title');
+    this.audio.setAmbience('ocean');
+    this.ui.renderPrologue(this.prologueIndex, PROLOGUE_SLIDES.length, PROLOGUE_SLIDES[0]);
+  }
+
+  private advancePrologue(): void {
+    if (this.mode !== 'prologue') return;
+    this.audio.playSfx('ui_select');
+    this.prologueIndex += 1;
+    if (this.prologueIndex >= PROLOGUE_SLIDES.length) {
+      this.finishPrologue();
+    } else {
+      this.ui.renderPrologue(this.prologueIndex, PROLOGUE_SLIDES.length, PROLOGUE_SLIDES[this.prologueIndex]);
+    }
+  }
+
+  private finishPrologue(): void {
+    if (!this.state) return;
+    this.audio.playSfx('bell_great');
+    this.enterRoom(this.state.roomId, this.state.playerX, this.state.playerY, false);
   }
 
   private loadGame(slotId: number): void {
@@ -661,6 +700,8 @@ export class Game {
 
     if (this.mode === 'title' || this.mode === 'ending') {
       this.renderer.renderTitleScene(this.ctx, w, h, dt);
+    } else if (this.mode === 'prologue') {
+      this.prologueRenderer.render(this.ctx, w, h, dt, this.prologueIndex);
     } else if (this.mode === 'battle' && this.battle) {
       const { mx, my } = this.readMovementVector();
       this.battle.update(dt, w, h, {

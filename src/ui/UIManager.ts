@@ -2,6 +2,7 @@ import { LORE_NODES } from '../data/lore';
 import { REGION_ORDER, ROOMS } from '../data/world';
 import { BattleEngine } from '../engine/BattleEngine';
 import { drawPortrait } from '../engine/PortraitRenderer';
+import { PrologueSlide } from '../engine/PrologueScene';
 import { SaveManager } from '../storage/SaveManager';
 import { DialogueChoice, DialogueLine, EndingId, GameState, MetaProgress, SettingsState } from '../types';
 import { ICONS } from './Icons';
@@ -20,6 +21,8 @@ export interface UIHooks {
   onReturnTitle: () => void;
   onStartEpilogue: () => void;
   onSaveNow: () => void;
+  onAdvancePrologue: () => void;
+  onSkipPrologue: () => void;
 }
 
 const ENDING_TEXTS: Record<EndingId, { label: string; title: string; poem: string; dawnTheme: boolean; canEpilogue: boolean }> = {
@@ -181,6 +184,41 @@ export class UIManager {
     });
     this.mainLayerEl.querySelector('#btn-settings')?.addEventListener('click', () => {
       this.hooks.onOpenModal('settings');
+    });
+  }
+
+  public renderPrologue(index: number, total: number, slide: PrologueSlide): void {
+    const isLast = index >= total - 1;
+    this.mainLayerEl.innerHTML = `
+      <div class="prologue-overlay" id="prologue-click">
+        <button class="prologue-skip" id="prologue-skip">Skip Prologue</button>
+        <div class="prologue-panel">
+          <div class="prologue-kicker">${this.esc(slide.kicker)}</div>
+          <p class="prologue-text">${this.esc(slide.text)}</p>
+          <div class="prologue-footer">
+            <div class="prologue-dots">
+              ${Array.from({ length: total })
+                .map((_, i) => `<span class="prologue-dot ${i === index ? 'active' : ''}"></span>`)
+                .join('')}
+            </div>
+            <button class="hud-btn" id="prologue-next">
+              <span>${isLast ? 'Awaken in the Cellar' : 'Continue'}</span><kbd>Space</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.mainLayerEl.querySelector('#prologue-skip')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.hooks.onSkipPrologue();
+    });
+    this.mainLayerEl.querySelector('#prologue-next')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.hooks.onAdvancePrologue();
+    });
+    this.mainLayerEl.querySelector('#prologue-click')?.addEventListener('click', () => {
+      this.hooks.onAdvancePrologue();
     });
   }
 
@@ -533,8 +571,31 @@ export class UIManager {
     });
   }
 
+  private getCurrentJourneyHint(state: GameState): string {
+    if (state.epilogueMode) return 'Walk the sunlit Wharf and Village of Lyr to visit your friends.';
+    if (!state.flags['bell_1_rung']) {
+      return state.roomId === 'wharf_cellar'
+        ? 'Climb the stone stairs north to the Drowned Wharf, speak with Old Maren, then head east to Reedmere.'
+        : 'Head east into Whispering Reedmere, use Soul Sight [Q] to cross the broken bridge, and awaken the First Bell.';
+    }
+    if (!state.flags['bell_2_rung']) {
+      return 'Explore the Ashen Village of Lyr (visit Talia\'s Teahouse & Corin\'s Archive), then enter the Empty Banquet Hall east for the Second Bell.';
+    }
+    if (!state.flags['bell_3_rung']) {
+      return 'Cross the Clockwork Viaduct east of Lyr, solve the Gallery of Three Chimes, and reach the Stopped Clocktower for the Third Bell.';
+    }
+    if (!state.flags['bell_4_rung']) {
+      return 'Journey north into the Glass Orchard, witness the frozen memories, and reach the Hall of Reflections for the Fourth Bell.';
+    }
+    if (!state.flags['had_campfire_talk']) {
+      return 'Cross the Sunken Cathedral east to the Dusk Overlook (or search for the hidden Crypt below the Nave) and sit by the campfire with Auren.';
+    }
+    return 'Step east from the Dusk Overlook onto the Quiet Sea, where the Great Dusk-Bell awaits.';
+  }
+
   private renderMapModal(state: GameState): void {
     const currentRoom = ROOMS[state.roomId];
+    const hint = this.getCurrentJourneyHint(state);
     this.modalLayerEl.innerHTML = `
       <div class="modal-backdrop" id="modal-bg">
         <div class="modal-card" style="max-width:640px;">
@@ -543,9 +604,10 @@ export class UIManager {
             <button class="modal-close" id="modal-close">Close [Esc]</button>
           </div>
           <div class="modal-body">
-            <p style="font-family:var(--font-story);font-size:1.1rem;color:#d6e0f0;margin-bottom:14px;">
-              Current Location: <strong style="color:#ecc06e;">${this.esc(currentRoom?.name ?? '')}</strong>
-            </p>
+            <div class="slot-card" style="border-color:rgba(236,192,110,0.5);background:#0c1324;flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:14px;">
+              <div style="font-family:var(--font-display);font-size:0.72rem;letter-spacing:0.16em;color:#ecc06e;text-transform:uppercase;">Current Thread · ${this.esc(currentRoom?.name ?? '')}</div>
+              <div style="font-family:var(--font-story);font-size:1.08rem;color:#f2e8d5;line-height:1.45;">${this.esc(hint)}</div>
+            </div>
             ${REGION_ORDER.map((r) => {
               const isHere = currentRoom?.regionId === r.id;
               const bellDone = r.bell > 0 && state.bellsRung.includes(r.bell);

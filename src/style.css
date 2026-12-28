@@ -226,6 +226,91 @@ html, body {
   text-align: center;
 }
 
+/* ================= OPENING STORY PROLOGUE ================= */
+.prologue-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 20px 24px clamp(26px, 6vh, 54px);
+  z-index: 45;
+  cursor: pointer;
+}
+
+.prologue-skip {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  background: rgba(11, 16, 29, 0.86);
+  border: 1px solid rgba(143, 158, 184, 0.35);
+  color: var(--slate-muted);
+  padding: 6px 12px;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.prologue-skip:hover {
+  border-color: var(--brass-light);
+  color: var(--parchment);
+}
+
+.prologue-panel {
+  width: min(720px, 94vw);
+  background: var(--ink-panel);
+  border: 1px solid rgba(236, 192, 110, 0.52);
+  box-shadow: inset 0 0 0 3px #060913, 0 18px 46px rgba(0, 0, 0, 0.8);
+  padding: 20px 24px 16px;
+  animation: fadeSlideUp 0.55s ease;
+}
+
+.prologue-kicker {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.22em;
+  color: var(--brass-light);
+  margin-bottom: 10px;
+}
+
+.prologue-text {
+  font-family: var(--font-story);
+  font-size: clamp(1.16rem, 2.2vw, 1.38rem);
+  line-height: 1.58;
+  color: var(--parchment);
+  white-space: pre-line;
+  margin-bottom: 16px;
+}
+
+.prologue-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.prologue-dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.prologue-dot {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(236, 192, 110, 0.45);
+  background: transparent;
+}
+.prologue-dot.active {
+  background: var(--brass-light);
+  box-shadow: 0 0 8px rgba(236, 192, 110, 0.75);
+}
+
 /* ================= HANDCRAFTED GAME HUD ================= */
 .hud-top {
   position: absolute;
