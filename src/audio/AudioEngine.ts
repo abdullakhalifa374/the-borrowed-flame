@@ -350,6 +350,7 @@ export class AudioEngine {
   private ambienceLocalGain: GainNode | null = null;
   private ambienceLfo: OscillatorNode | null = null;
   private ambienceLfoGain: GainNode | null = null;
+  private hearthCrackleTimer: number | null = null;
 
   private lastBlipTime = 0;
   private lifecycleBound = false;
@@ -593,6 +594,7 @@ export class AudioEngine {
     if (!this.ctx || !this.ambienceGain) return;
 
     const now = this.ctx.currentTime;
+    this.clearHearthCrackle();
     if (this.ambienceLocalGain) {
       const oldGain = this.ambienceLocalGain;
       const oldSrc = this.ambienceNode;
@@ -702,6 +704,66 @@ export class AudioEngine {
     this.ambienceLocalGain = localGain;
     this.ambienceLfo = lfo;
     this.ambienceLfoGain = lfoGain;
+
+    if (type === 'hearth') {
+      this.scheduleHearthCrackle(localGain);
+    }
+  }
+
+  private clearHearthCrackle(): void {
+    if (this.hearthCrackleTimer !== null) {
+      window.clearTimeout(this.hearthCrackleTimer);
+      this.hearthCrackleTimer = null;
+    }
+  }
+
+  private scheduleHearthCrackle(targetGain: GainNode): void {
+    this.clearHearthCrackle();
+    if (this.currentAmbience !== 'hearth' || this.ambienceLocalGain !== targetGain) return;
+
+    const delayMs = 900 + Math.random() * 1500;
+    this.hearthCrackleTimer = window.setTimeout(() => {
+      this.hearthCrackleTimer = null;
+      if (this.currentAmbience !== 'hearth' || this.ambienceLocalGain !== targetGain) return;
+
+      if (
+        this.ctx &&
+        this.ctx.state === 'running' &&
+        this.noiseBuffer &&
+        (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+      ) {
+        const now = this.ctx.currentTime;
+        const spawnEmberPop = (offsetSec: number, gainScale: number) => {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const t0 = now + offsetSec;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1850 + Math.random() * 1750, t0);
+          bp.Q.value = 2.4;
+
+          const g = this.ctx.createGain();
+          const peak = (0.042 + Math.random() * 0.036) * gainScale;
+          g.gain.setValueAtTime(0.0005, t0);
+          g.gain.linearRampToValueAtTime(peak, t0 + 0.0015);
+          g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.0095);
+
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(targetGain);
+          src.start(t0, Math.random() * 0.42, 0.014);
+        };
+
+        spawnEmberPop(0, 1.0);
+        if (Math.random() < 0.28) {
+          spawnEmberPop(0.028 + Math.random() * 0.04, 0.55);
+        }
+      }
+
+      this.scheduleHearthCrackle(targetGain);
+    }, delayMs);
   }
 
   private startScheduler(): void {
@@ -1060,11 +1122,17 @@ export class AudioEngine {
     });
   }
 
-  // Undertale / Hollow-Knight style expressive character dialogue voice blips with vowel inflection!
-  public playVoiceBlip(voice: VoiceId, char: string): void {
+  // Undertale / Hollow-Knight style expressive character dialogue voice blips with vowel & punctuation inflection!
+  public playVoiceBlip(voice: VoiceId, char: string, moodHint?: 'question' | 'exclaim' | 'normal'): void {
     if (!this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
-    if (now - this.lastBlipTime < 0.044) return;
+    const minSpacing =
+      voice === 'sable' || voice === 'pip'
+        ? 0.038
+        : voice === 'auren' || voice === 'orin'
+          ? 0.056
+          : 0.044;
+    if (now - this.lastBlipTime < minSpacing) return;
     if (/[\s.!?;:'"()\-, …]/.test(char)) return;
     this.lastBlipTime = now;
 
@@ -1092,20 +1160,25 @@ export class AudioEngine {
       vowelDurMul = 0.92;
     }
 
+    const moodPitchMul = moodHint === 'question' || moodHint === 'exclaim' ? 1.045 : 1.0;
+    const moodGlideMul = moodHint === 'question' ? 1.035 : 1.0;
+    const moodGainMul = moodHint === 'exclaim' ? 1.08 : 1.0;
+    const moodFilterMul = moodHint === 'exclaim' ? 1.06 : 1.0;
+
     const base = cfg.baseFreq + (charSeed - 0.5) * cfg.variance * 2 + (Math.random() - 0.5) * 10;
-    const freq = Math.max(70, base * vowelPitchMul);
+    const freq = Math.max(70, base * vowelPitchMul * moodPitchMul);
     const dur = cfg.duration * vowelDurMul;
-    const peakGain = cfg.gain ?? 0.095;
+    const peakGain = (cfg.gain ?? 0.095) * moodGainMul;
 
     const osc = this.ctx.createOscillator();
     osc.type = cfg.wave;
     osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * (cfg.pitchGlide ?? 1)), now + dur);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * (cfg.pitchGlide ?? 1) * moodGlideMul), now + dur);
 
     // Warm formant shaping (lowpass on narrator/warm voices, soft bandpass on lyrical voices)
     const filter = this.ctx.createBiquadFilter();
     filter.type = cfg.feltTick || cfg.warmSub ? 'lowpass' : 'bandpass';
-    filter.frequency.setValueAtTime(cfg.filterFreq * vowelFilterMul, now);
+    filter.frequency.setValueAtTime(cfg.filterFreq * vowelFilterMul * moodFilterMul, now);
     filter.Q.value = cfg.filterQ ?? 1.1;
 
     const gain = this.ctx.createGain();
@@ -1186,7 +1259,8 @@ export class AudioEngine {
       | 'puzzle_ok'
       | 'puzzle_fail'
       | 'chime_charge'
-      | 'telegraph'
+      | 'telegraph',
+    surface?: 'stone' | 'wood' | 'water' | 'marsh' | 'glass'
   ): void {
     if (!this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
@@ -1212,40 +1286,7 @@ export class AudioEngine {
     }
 
     if (kind === 'step') {
-      // Warm tactile footstep on stone/wood: tiny filtered scuff + muted low thud (not a sine boop!)
-      if (this.noiseBuffer) {
-        const scuff = this.ctx.createBufferSource();
-        scuff.buffer = this.noiseBuffer;
-        const bp = this.ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(640 + Math.random() * 260, now);
-        bp.Q.value = 1.4;
-        const nGain = this.ctx.createGain();
-        nGain.gain.setValueAtTime(0.0008, now);
-        nGain.gain.linearRampToValueAtTime(0.052, now + 0.006);
-        nGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.042);
-        scuff.connect(bp);
-        bp.connect(nGain);
-        nGain.connect(this.sfxGain);
-        scuff.start(now, Math.random() * 0.35, 0.05);
-      }
-
-      const thud = this.ctx.createOscillator();
-      const thudLp = this.ctx.createBiquadFilter();
-      const thudGain = this.ctx.createGain();
-      thud.type = 'triangle';
-      thud.frequency.setValueAtTime(86 + Math.random() * 18, now);
-      thud.frequency.exponentialRampToValueAtTime(42, now + 0.045);
-      thudLp.type = 'lowpass';
-      thudLp.frequency.setValueAtTime(175, now);
-      thudGain.gain.setValueAtTime(0.001, now);
-      thudGain.gain.linearRampToValueAtTime(0.065, now + 0.005);
-      thudGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.052);
-      thud.connect(thudLp);
-      thudLp.connect(thudGain);
-      thudGain.connect(this.sfxGain);
-      thud.start(now);
-      thud.stop(now + 0.06);
+      this.playFootstep(surface ?? 'stone', now);
       return;
     }
 
@@ -1480,5 +1521,229 @@ export class AudioEngine {
     gain.connect(this.sfxGain);
     osc.start(now);
     osc.stop(now + 0.45);
+  }
+
+  private playFootstep(surface: 'stone' | 'wood' | 'water' | 'marsh' | 'glass', now: number): void {
+    if (!this.ctx || !this.sfxGain) return;
+
+    if (surface === 'water') {
+      // Airy 1900-2800 Hz droplet splash + soft watery ripple
+      if (this.noiseBuffer) {
+        const splash = this.ctx.createBufferSource();
+        splash.buffer = this.noiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        const splashFreq = 1900 + Math.random() * 900;
+        bp.frequency.setValueAtTime(splashFreq, now);
+        bp.frequency.exponentialRampToValueAtTime(splashFreq * 0.72, now + 0.095);
+        bp.Q.value = 1.7;
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.0008, now);
+        nGain.gain.linearRampToValueAtTime(0.056, now + 0.009);
+        nGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.105);
+        splash.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(this.sfxGain);
+        if (this.sfxReverbSend) nGain.connect(this.sfxReverbSend);
+        splash.start(now, Math.random() * 0.3, 0.12);
+      }
+
+      const ripple = this.ctx.createOscillator();
+      const rGain = this.ctx.createGain();
+      ripple.type = 'sine';
+      const baseRipple = 330 + Math.random() * 85;
+      ripple.frequency.setValueAtTime(baseRipple, now);
+      ripple.frequency.exponentialRampToValueAtTime(baseRipple * 1.65, now + 0.075);
+      rGain.gain.setValueAtTime(0.0008, now);
+      rGain.gain.linearRampToValueAtTime(0.036, now + 0.012);
+      rGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.088);
+      ripple.connect(rGain);
+      rGain.connect(this.sfxGain);
+      if (this.sfxReverbSend) rGain.connect(this.sfxReverbSend);
+      ripple.start(now);
+      ripple.stop(now + 0.095);
+
+      const drop = this.ctx.createOscillator();
+      const dGain = this.ctx.createGain();
+      drop.type = 'sine';
+      const dStart = now + 0.024;
+      const dFreq = 1350 + Math.random() * 480;
+      drop.frequency.setValueAtTime(dFreq, dStart);
+      drop.frequency.exponentialRampToValueAtTime(dFreq * 1.32, dStart + 0.042);
+      dGain.gain.setValueAtTime(0.0006, dStart);
+      dGain.gain.linearRampToValueAtTime(0.018, dStart + 0.007);
+      dGain.gain.exponentialRampToValueAtTime(0.0004, dStart + 0.05);
+      drop.connect(dGain);
+      dGain.connect(this.sfxGain);
+      if (this.sfxReverbSend) dGain.connect(this.sfxReverbSend);
+      drop.start(dStart);
+      drop.stop(dStart + 0.056);
+      return;
+    }
+
+    if (surface === 'wood') {
+      // Warm hollow cedar board knock (~205 Hz resonant body + gentle tap)
+      const knock = this.ctx.createOscillator();
+      const bodyFilter = this.ctx.createBiquadFilter();
+      const kGain = this.ctx.createGain();
+      knock.type = 'triangle';
+      const f0 = 205 + (Math.random() - 0.5) * 26;
+      knock.frequency.setValueAtTime(f0, now);
+      knock.frequency.exponentialRampToValueAtTime(f0 * 0.64, now + 0.052);
+      bodyFilter.type = 'bandpass';
+      bodyFilter.frequency.setValueAtTime(320, now);
+      bodyFilter.Q.value = 1.4;
+      kGain.gain.setValueAtTime(0.0008, now);
+      kGain.gain.linearRampToValueAtTime(0.082, now + 0.005);
+      kGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.062);
+      knock.connect(bodyFilter);
+      bodyFilter.connect(kGain);
+      kGain.connect(this.sfxGain);
+      knock.start(now);
+      knock.stop(now + 0.07);
+
+      if (this.noiseBuffer) {
+        const tap = this.ctx.createBufferSource();
+        tap.buffer = this.noiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(920 + Math.random() * 260, now);
+        bp.Q.value = 1.8;
+        const tGain = this.ctx.createGain();
+        tGain.gain.setValueAtTime(0.0008, now);
+        tGain.gain.linearRampToValueAtTime(0.036, now + 0.004);
+        tGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.028);
+        tap.connect(bp);
+        bp.connect(tGain);
+        tGain.connect(this.sfxGain);
+        tap.start(now, Math.random() * 0.35, 0.036);
+      }
+      return;
+    }
+
+    if (surface === 'marsh') {
+      // Muted damp low-mid squish and soft earth thud
+      if (this.noiseBuffer) {
+        const squish = this.ctx.createBufferSource();
+        squish.buffer = this.noiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(480 + Math.random() * 140, now);
+        bp.frequency.exponentialRampToValueAtTime(220, now + 0.072);
+        bp.Q.value = 2.0;
+        const sGain = this.ctx.createGain();
+        sGain.gain.setValueAtTime(0.0008, now);
+        sGain.gain.linearRampToValueAtTime(0.056, now + 0.014);
+        sGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.082);
+        squish.connect(bp);
+        bp.connect(sGain);
+        sGain.connect(this.sfxGain);
+        squish.start(now, Math.random() * 0.3, 0.095);
+      }
+
+      const mudThud = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const mGain = this.ctx.createGain();
+      mudThud.type = 'sine';
+      mudThud.frequency.setValueAtTime(74 + Math.random() * 14, now);
+      mudThud.frequency.exponentialRampToValueAtTime(36, now + 0.058);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(145, now);
+      mGain.gain.setValueAtTime(0.0008, now);
+      mGain.gain.linearRampToValueAtTime(0.06, now + 0.008);
+      mGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.068);
+      mudThud.connect(lp);
+      lp.connect(mGain);
+      mGain.connect(this.sfxGain);
+      mudThud.start(now);
+      mudThud.stop(now + 0.076);
+      return;
+    }
+
+    if (surface === 'glass') {
+      // Soft slate step + ultra-delicate crystalline harmonic tap
+      if (this.noiseBuffer) {
+        const scuff = this.ctx.createBufferSource();
+        scuff.buffer = this.noiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1150 + Math.random() * 320, now);
+        bp.Q.value = 2.0;
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.0008, now);
+        nGain.gain.linearRampToValueAtTime(0.034, now + 0.004);
+        nGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.032);
+        scuff.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(this.sfxGain);
+        scuff.start(now, Math.random() * 0.35, 0.04);
+      }
+
+      const baseTap = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      baseTap.type = 'triangle';
+      baseTap.frequency.setValueAtTime(112 + Math.random() * 16, now);
+      baseTap.frequency.exponentialRampToValueAtTime(56, now + 0.036);
+      bGain.gain.setValueAtTime(0.0008, now);
+      bGain.gain.linearRampToValueAtTime(0.04, now + 0.004);
+      bGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.042);
+      baseTap.connect(bGain);
+      bGain.connect(this.sfxGain);
+      baseTap.start(now);
+      baseTap.stop(now + 0.05);
+
+      const chimeRoot = 2240 + Math.random() * 260;
+      [chimeRoot, chimeRoot * 1.505].forEach((freq, idx) => {
+        if (!this.ctx || !this.sfxGain) return;
+        const ping = this.ctx.createOscillator();
+        const pGain = this.ctx.createGain();
+        ping.type = 'sine';
+        ping.frequency.setValueAtTime(freq, now);
+        pGain.gain.setValueAtTime(0.0005, now);
+        pGain.gain.linearRampToValueAtTime(idx === 0 ? 0.017 : 0.009, now + 0.004);
+        pGain.gain.exponentialRampToValueAtTime(0.0004, now + (idx === 0 ? 0.072 : 0.052));
+        ping.connect(pGain);
+        pGain.connect(this.sfxGain);
+        if (this.sfxReverbSend) pGain.connect(this.sfxReverbSend);
+        ping.start(now);
+        ping.stop(now + 0.08);
+      });
+      return;
+    }
+
+    // Default 'stone': crisp stone scuff + muted low thud
+    if (this.noiseBuffer) {
+      const scuff = this.ctx.createBufferSource();
+      scuff.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(760 + Math.random() * 300, now);
+      bp.Q.value = 1.5;
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.0008, now);
+      nGain.gain.linearRampToValueAtTime(0.052, now + 0.005);
+      nGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+      scuff.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.sfxGain);
+      scuff.start(now, Math.random() * 0.35, 0.048);
+    }
+
+    const thud = this.ctx.createOscillator();
+    const thudLp = this.ctx.createBiquadFilter();
+    const thudGain = this.ctx.createGain();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(88 + Math.random() * 18, now);
+    thud.frequency.exponentialRampToValueAtTime(42, now + 0.045);
+    thudLp.type = 'lowpass';
+    thudLp.frequency.setValueAtTime(180, now);
+    thudGain.gain.setValueAtTime(0.001, now);
+    thudGain.gain.linearRampToValueAtTime(0.064, now + 0.005);
+    thudGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.05);
+    thud.connect(thudLp);
+    thudLp.connect(thudGain);
+    thudGain.connect(this.sfxGain);
+    thud.start(now);
+    thud.stop(now + 0.058);
   }
 }

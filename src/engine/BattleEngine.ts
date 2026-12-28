@@ -70,6 +70,7 @@ interface AstrolabeChime {
   angle: number; // radians on arena ring
   radius: number;
   charge: number; // 0..1 while player stands inside
+  chargeSfxPlayed?: boolean;
   label: string;
   attuneIndex?: number;
   pulse: number;
@@ -203,6 +204,7 @@ export class BattleEngine {
 
   // Juice, animation & input feel state
   private hitStopTimer = 0;
+  private telegraphSfxCd = 0;
   private bufferedDash = false;
   private bufferedConfirm = false;
   private bufferedShift = false;
@@ -259,6 +261,10 @@ export class BattleEngine {
 
   public isSootheReady(): boolean {
     return this.soothe >= this.def.sootheTarget;
+  }
+
+  public getDashReadyFraction(): number {
+    return Math.max(0, Math.min(1, 1 - Math.max(0, this.player.dashCd) / 0.62));
   }
 
   public toggleAurenShift(): void {
@@ -694,6 +700,7 @@ export class BattleEngine {
     if (this.hurtFlash > 0) this.hurtFlash = Math.max(0, this.hurtFlash - dt);
     if (this.screenFlash > 0) this.screenFlash = Math.max(0, this.screenFlash - dt * 1.3);
     if (this.whisperTimer > 0) this.whisperTimer = Math.max(0, this.whisperTimer - dt);
+    if (this.telegraphSfxCd > 0) this.telegraphSfxCd = Math.max(0, this.telegraphSfxCd - dt);
 
     // Always update particles, shockwaves, afterimages & slashes (including during 950ms finish transition!)
     this.updateEffects(dt);
@@ -889,10 +896,10 @@ export class BattleEngine {
       const d = Math.hypot(this.player.x - chx, this.player.y - chy);
 
       if (d < chimeHitR) {
-        const prevCharge = ch.charge;
         const rate = this.aurenShiftActive ? 1.48 : 1.08;
         ch.charge = Math.min(1, ch.charge + dt * rate + (confirmPressed ? 0.55 : 0));
-        if (prevCharge < 0.25 && ch.charge >= 0.25) {
+        if (!ch.chargeSfxPlayed && ch.charge >= 0.22) {
+          ch.chargeSfxPlayed = true;
           this.audio.playSfx('chime_charge');
         }
         if (ch.charge >= 1) {
@@ -902,6 +909,9 @@ export class BattleEngine {
         }
       } else {
         ch.charge = Math.max(0, ch.charge - dt * 0.35);
+        if (d > chimeHitR + 4 || ch.charge < 0.18) {
+          ch.chargeSfxPlayed = false;
+        }
       }
     }
 
@@ -924,8 +934,9 @@ export class BattleEngine {
       this.spawnTimer += dt * timeSlow;
       const prevTeleCount = this.telegraphs.length;
       this.spawnBossPatterns();
-      if (this.telegraphs.length > prevTeleCount) {
+      if (this.telegraphs.length > prevTeleCount && this.telegraphSfxCd <= 0) {
         this.audio.playSfx('telegraph');
+        this.telegraphSfxCd = 0.45;
       }
     }
 
@@ -2095,6 +2106,36 @@ export class BattleEngine {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+
+    // Subtle brass/celestial dash cooldown arc beneath Nio's feet while recharging
+    if (this.player.dashCd > 0 && !this.resolving) {
+      const readyFrac = this.getDashReadyFraction();
+      const footScale = Math.max(0.74, scale);
+      const footY = this.player.y + 17 * footScale;
+      const arcR = 14.5 * footScale;
+      const arcCol = this.aurenShiftActive ? '#84c5ff' : '#ecc06e';
+      ctx.save();
+      ctx.translate(this.player.x, footY);
+      ctx.scale(1, 0.48);
+      ctx.lineCap = 'round';
+      // Faint recessed track
+      ctx.strokeStyle = this.aurenShiftActive ? 'rgba(132, 197, 255, 0.22)' : 'rgba(236, 192, 110, 0.2)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, 0, Math.PI * 2);
+      ctx.stroke();
+      // Crisp filling readiness arc
+      if (readyFrac > 0.01) {
+        ctx.strokeStyle = arcCol;
+        ctx.shadowColor = arcCol;
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.arc(0, 0, arcR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * readyFrac);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     const blinkSkip = this.player.invuln > 0 && Math.floor(this.time * 20) % 2 === 0;
     if (!blinkSkip) {

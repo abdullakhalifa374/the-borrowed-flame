@@ -4,7 +4,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   // ================= PROLOGUE =================
   intro_awakening: {
     id: 'intro_awakening',
-    lines: [
+    lines: (state: GameState): DialogueLine[] => [
       {
         speaker: 'Narrator',
         voice: 'narrator',
@@ -26,7 +26,9 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: '???',
         voice: 'auren',
         expression: 'warm',
-        text: '...Careful there. Pick me up by the handle, not the glass. My ribs are still sore from the last century.',
+        text: state.flags['ng_plus_run']
+          ? '...Wait. Why do your fingers already know the curve of this handle? Pick me up gently, friend. My ribs are still sore from the last century.'
+          : '...Careful there. Pick me up by the handle, not the glass. My ribs are still sore from the last century.',
       },
       {
         speaker: 'Nio',
@@ -45,7 +47,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: 'Auren',
         voice: 'auren',
         expression: 'neutral',
-        text: 'You took a hard fall. When you grabbed the lantern, our flames tangled together. Until we find out why the Vale\'s five bells went silent, and why the sky stopped moving, it seems I am your passenger.',
+        text: 'You took a hard fall. When you grabbed the lantern, our flames tangled together. Until we find out why the Vale\'s five bells went silent and why the sky stopped moving, it seems I am your passenger.',
         unlockLore: ['lore_brass_vessel'],
       },
       {
@@ -292,7 +294,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Old Maren',
           voice: 'maren',
           expression: 'neutral',
-          text: 'Wait... that brass lantern you\'re holding. Haven\'t seen Keeper-work since I was small. Something restless has been rattling chains out in Reedmere to the east, keep your flame close.',
+          text: 'Wait... that brass lantern you\'re holding. Haven\'t seen Keeper-work since I was small. Something restless has been rattling chains out in Reedmere to the east. Keep your flame close.',
         },
       ];
     },
@@ -328,7 +330,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: 'Auren',
         voice: 'auren',
         expression: 'determined',
-        text: 'Steady, Nio! It\'s an Echo, a memory too heavy to sink. Glide around the Astrolabe: stand in Emerald chimes to illuminate its memory, Amber chimes to strike, or press [Q] to let me step forward!',
+        text: 'Steady, Nio! It\'s an Echo, a memory too heavy to sink. Glide around the Astrolabe: stand in Emerald chimes to illuminate its memory, Amber chimes to strike, or trigger Auren Shift to let me step forward!',
         startBattle: 'drift_warden',
       },
     ],
@@ -407,7 +409,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'surprised',
-          text: 'Oh... I remember that sound! Five bells in a single chord. Four left, the path north to Lyr is open.',
+          text: 'Oh... I remember that sound! Five bells in a single chord. Four left. The path north to Lyr is open.',
         },
       ];
     },
@@ -471,6 +473,16 @@ export const DIALOGUES: Record<string, DialogueScript> = {
             voice: 'pip',
             expression: 'warm',
             text: 'And it\'s warm on my nose! Did you and your lantern friend do that?!',
+          },
+        ];
+      }
+      if (state.bellsRung.length >= 3) {
+        return [
+          {
+            speaker: 'Pip',
+            voice: 'pip',
+            expression: 'warm',
+            text: 'Nio!! The clouds over the harbor flickered golden just a second ago! Did you see?! I think the real sun heard your bells!',
           },
         ];
       }
@@ -582,7 +594,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
             speaker: 'Talia',
             voice: 'talia',
             expression: 'warm',
-            text: 'Come in out of the ash, Nio. Your flask is running low, let me fill it with warm chamomile. Keep your hands steady out there.',
+            text: 'Come in out of the ash, Nio. Your flask is running low. Let me fill it with warm chamomile. Keep your hands steady out there.',
             delta: { tea: 4, hp: 999 },
             effect: 'heal',
           },
@@ -591,7 +603,9 @@ export const DIALOGUES: Record<string, DialogueScript> = {
             voice: 'talia',
             expression: 'sad',
             text:
-              state.flags['boss_hearth_soothed']
+              state.flags['found_talia_letter']
+                ? 'You noticed the old note behind my pressed flowers, didn\'t you? I read it every winter and still couldn\'t put the second cup away... maybe soon.'
+                : state.flags['boss_hearth_soothed']
                 ? 'When the Bell of Warmth rang in the Banquet Hall, I felt like I could breathe again. Thank you for being gentle with what was left in there.'
                 : 'If you go east to the Banquet Hall... please be kind. Whatever still guards that table was built out of love before it turned to smoke.',
           },
@@ -602,7 +616,9 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Talia',
           voice: 'talia',
           expression: 'warm',
-          text: 'Your tea flask is full, dear. Sit by the kettle anytime you grow tired. Even brave people need somewhere warm to put their coats down.',
+          text: state.flags['found_talia_letter']
+            ? 'Your tea flask is full, dear. Thank you for reading her note gently... it feels lighter knowing someone else remembers her voice too.'
+            : 'Your tea flask is full, dear. Sit by the kettle anytime you grow tired. Even brave people need somewhere warm to put their coats down.',
         },
       ];
     },
@@ -635,7 +651,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
       {
         speaker: 'Narrator',
         voice: 'narrator',
-        text: 'Behind a phantom shelf lies a ash-signed petition from every family in Lyr: "Keeper Auren, do not ring the fifth bell. Hold the twilight for us. We cannot bear to wake without them."',
+        text: 'Behind a phantom shelf lies an ash-signed petition from every family in Lyr: "Keeper Auren, do not ring the fifth bell. Hold the twilight for us. We cannot bear to wake without them."',
         effect: 'whisper',
         unlockLore: ['lore_hearth_oath'],
       },
@@ -675,9 +691,11 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           voice: 'corin',
           expression: 'warm',
           text:
-            loreCount >= 10
+            state.flags['discovered_petition']
+              ? 'So you found the Ledger of Stillness behind the false shelf... I sealed it there myself years ago. I was ashamed to admit we were the ones who begged the Keeper to stop the sky.'
+              : loreCount >= 10
               ? 'Remarkable... with what you know now, even the bricked seal beneath the Sunken Cathedral would recognize your lantern.'
-              : 'Open your Constellation Journal anytime to study the stars you have lit. People think the Long Dusk was a monster\'s curse, I suspect the truth sits much closer to our own hearts.',
+              : 'Open your Constellation Journal anytime to study the stars you have lit. People think the Long Dusk was a monster\'s curse. I suspect the truth sits much closer to our own hearts.',
         },
       ];
     },
@@ -700,13 +718,13 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: 'The Hearth-Keeper\'s Regret',
         voice: 'spirit',
         expression: 'sad',
-        text: 'Sit down! Don\'t leave, the broth is still hot! Nobody leaves until everyone comes back to the table!',
+        text: 'Sit down! Don\'t leave! The broth is still hot! Nobody leaves until everyone comes back to the table!',
       },
       {
         speaker: 'Auren',
         voice: 'auren',
         expression: 'determined',
-        text: 'Careful, Nio, its coals burn hot. Remember, stand in Emerald chimes to reach its heart, or press [Q] for Auren Shift if the flames overwhelm you.',
+        text: 'Careful, Nio, its coals burn hot. Remember, stand in Emerald chimes to reach its heart, or use Auren Shift if the flames overwhelm you.',
         startBattle: 'hearth_regret',
       },
     ],
@@ -767,7 +785,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'warm',
-          text: 'Two bells awake. The way east to the Clockwork Viaduct is open, listen closely when the rain starts.',
+          text: 'Two bells awake. The way east to the Clockwork Viaduct is open. Listen closely when the rain starts.',
         },
       ];
     },
@@ -841,7 +859,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Sable',
           voice: 'sable',
           expression: 'warm',
-          text: 'Just the outline. Listen: the Gallery east of here is sealed by three bronze chimes. Use whatever trick your lantern has, there\'s hidden sheet music painted above the arches!',
+          text: 'Just the outline. Listen: the Gallery east of here is sealed by three bronze chimes. Use whatever trick your lantern has: there\'s hidden sheet music painted above the arches!',
         },
       ];
     },
@@ -1045,7 +1063,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
       {
         speaker: 'Narrator',
         voice: 'narrator',
-        text: 'Inside the cracked crystal hangs a vision of your own journey, every time Auren\'s golden shield flared in front of you, a pale silver rib of Auren\'s ember crumbled into ash.',
+        text: 'Inside the cracked crystal hangs a vision of your own journey. Every time Auren\'s golden shield flared in front of you, a pale silver rib of Auren\'s ember crumbled into ash.',
         effect: 'whisper',
         unlockLore: ['lore_borrowed_cost'],
       },
@@ -1062,7 +1080,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: 'Auren',
         voice: 'auren',
         expression: 'warm',
-        text: 'Because you were scared, Nio. And when someone you care about is scared, you don\'t tell them what the shield costs, you just hold it up.',
+        text: 'Because you were scared, Nio. And when someone you care about is scared, you don\'t tell them what the shield costs. You just hold it up.',
       },
     ],
   },
@@ -1084,10 +1102,21 @@ export const DIALOGUES: Record<string, DialogueScript> = {
       if (!state.flags['boss_mirror_done']) {
         return [{ speaker: 'Narrator', voice: 'narrator', text: 'Your reflection watches you calmly, standing slightly taller than you feel.' }];
       }
+      if (state.flags['ng_plus_run'] && (state.flags['seen_amber_ever'] || state.flags['seen_iron_ever'])) {
+        return [
+          {
+            speaker: 'Narrator',
+            voice: 'narrator',
+            text: state.flags['seen_amber_ever']
+              ? 'For a split second, the silver glass shows an older dusk where you never let go of the lantern... then the image clears into your own steady eyes.'
+              : 'For a split second, the silver glass shows splintered brass scattered across a cold morning... then it softens back into your own steady eyes.',
+          },
+        ];
+      }
       if (state.reliance >= 4) {
         return [{ speaker: 'Narrator', voice: 'narrator', text: 'In the silver glass, Auren\'s golden aura still wraps tightly around your shoulders, sheltering you from the wind.' }];
       }
-      return [{ speaker: 'Narrator', voice: 'narrator', text: 'In the silver glass, you see yourself, small, windblown, lantern held low, and standing steadily on your own two feet.' }];
+      return [{ speaker: 'Narrator', voice: 'narrator', text: 'In the silver glass, you see yourself: small, windblown, lantern held low, and standing steadily on your own two feet.' }];
     },
   },
   boss_mirror_intro: {
@@ -1248,7 +1277,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: 'Sable',
         voice: 'sable',
         expression: 'warm',
-        text: 'Made it all the way to the Cathedral, huh? Look at the water here, no ripples except the ones you make.',
+        text: 'Made it all the way to the Cathedral, huh? Look at the water here: no ripples except the ones you make.',
       },
       {
         speaker: 'Sable',
@@ -1256,13 +1285,18 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         expression: 'neutral',
         text: state.flags['crypt_unlocked']
           ? 'You opened the stairway beneath the nave! Whatever you find down there, carry it with both hands.'
-          : 'By the way, my compass spins wildly near the northwest floor seal. If you\'ve gathered enough memories or shards, inspect it, there\'s a whole hidden room below us.',
+          : 'By the way, my compass spins wildly near the northwest floor seal. If you\'ve gathered enough memories or shards, inspect it. There\'s a whole hidden room below us.',
       },
       {
         speaker: 'Sable',
         voice: 'sable',
-        expression: 'warm',
-        text: 'And Nio? Whatever happens out on the Quiet Sea... I\'m glad I met you on the arches.',
+        expression: state.shatteredSpirits.length >= 2 ? 'sad' : 'warm',
+        text:
+          state.soothedSpirits.length >= 3
+            ? 'People all the way back in Lyr say the air feels lighter since you passed through. Whatever waits on the Quiet Sea... I\'m glad I met you on the arches, Nio.'
+            : state.shatteredSpirits.length >= 2
+            ? 'You cut through the valley fast, Nio. Just remember... you don\'t have to break everything that scares you. Be careful out on the Quiet Sea.'
+            : 'And Nio? Whatever happens out on the Quiet Sea... I\'m glad I met you on the arches.',
       },
     ],
   },
@@ -1273,7 +1307,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
       {
         speaker: 'Narrator',
         voice: 'narrator',
-        text: 'Etched in silver along the rim of the quiet tomb: "To my stubborn apprentice Auren, when your turn comes, do not carry the whole coast on your back. Put the lantern down, and meet me past the tide."',
+        text: 'Etched in silver along the rim of the quiet tomb: "To my stubborn apprentice Auren: when your turn comes, do not carry the whole coast on your back. Put the lantern down, and meet me past the tide."',
         unlockLore: ['lore_first_keeper', 'lore_unspoken_name'],
       },
     ],
@@ -1366,12 +1400,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'warm',
-          text:
-            state.invokeCount >= 4
-              ? 'You leaned on my flame whenever the dark pressed close... and I was glad to shield you. Yet I can feel how little of my own wick is left now.'
-              : state.soothedSpirits.length >= 3
-              ? 'Every restless soul we met along the way, you listened to them instead of just striking. You showed me a gentler kind of courage than I ever had.'
-              : 'Do you remember when you fell into the cellar? You apologized to the floor planks for breaking them.',
+          text: 'Do you remember when you fell into the cellar? You apologized to the floor planks for breaking them.',
         },
         {
           speaker: 'Nio',
@@ -1383,7 +1412,14 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'sad',
-          text: 'Heh... Nio, I need to be honest with you now. No more half-truths to spare your feelings.',
+          text:
+            state.invokeCount >= 4
+              ? 'Heh... You leaned on my flame whenever the dark pressed close, and I was glad to shield you. Still, I can feel how little of my own wick is left now.'
+              : state.soothedSpirits.length >= 3
+              ? 'Heh... Every restless soul we met along the way, you listened to them instead of just striking. You showed me a gentler kind of courage than I ever had.'
+              : state.shatteredSpirits.length >= 2
+              ? 'Heh... You grew fierce out there, Nio. Stronger than I expected. I only hope your hands haven\'t forgotten how to be gentle too.'
+              : 'Heh... Nio, I need to be honest with you now. No more half-truths to spare your feelings.',
         },
         {
           speaker: 'Auren',
@@ -1479,13 +1515,15 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         text:
           state.flags['lyra_blessing']
             ? 'You even went down to Lyra\'s crypt for me... You always carried a much bigger heart than you gave yourself credit for.'
+            : state.flags['ng_plus_run']
+            ? 'Strange... standing here on this mirror water feels like a song we have almost finished once before.'
             : 'Every step you took across this valley, every person you sat beside, brought us here.',
       },
       {
         speaker: 'Auren',
         voice: 'auren',
         expression: 'determined',
-        text: 'You cannot Invoke me now. My strength is standing across from you. Show me your own small flame, Nio, prove to me that you will be alright when the sun comes up!',
+        text: 'You cannot invoke me now. My strength is standing across from you. Show me your own small flame, Nio. Prove to me that you will be alright when the sun comes up!',
         startBattle: 'auren_finale',
       },
     ],
@@ -1512,7 +1550,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'fading',
-          text: 'The Great Dusk-Bell is right behind me. The choice is yours, what kind of morning do you want?',
+          text: 'The Great Dusk-Bell is right behind me. The choice is yours. What kind of morning do you want?',
           choices: [
             ...(hasSecret
               ? [
@@ -1654,7 +1692,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   auren_wharf_cellar: {
     id: 'auren_wharf_cellar',
     lines: [
-      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Damp down here, isn\'t it? Use Soul Sight to check the walls, old Keepers hated leaving rooms without a secret.' },
+      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Damp down here, isn\'t it? Use Soul Sight to check the walls. Old Keepers hated leaving rooms without a secret.' },
     ],
   },
   auren_wharf_pier: {
@@ -1688,13 +1726,13 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   auren_teahouse: {
     id: 'auren_teahouse',
     lines: [
-      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Talia pours two cups every evening. Don\'t pity her, sometimes a ritual is the only bridge that keeps a heart from breaking.' },
+      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Talia pours two cups every evening. Don\'t pity her. Sometimes a ritual is the only bridge that keeps a heart from breaking.' },
     ],
   },
   auren_archive: {
     id: 'auren_archive',
     lines: [
-      { speaker: 'Auren', voice: 'auren', expression: 'neutral', text: 'Corin keeps immaculate records. Try Soul Sight near the back wall, archivists always hide the pages that hurt to read.' },
+      { speaker: 'Auren', voice: 'auren', expression: 'neutral', text: 'Corin keeps immaculate records. Try Soul Sight near the back wall. Archivists always hide the pages that hurt to read.' },
     ],
   },
   auren_hearth_hall: {
@@ -1718,7 +1756,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   auren_viaduct_span: {
     id: 'auren_viaduct_span',
     lines: [
-      { speaker: 'Auren', voice: 'auren', expression: 'determined', text: 'Don\'t look down at the mist, keep Soul Sight steady and walk straight across. I\'ve got you.' },
+      { speaker: 'Auren', voice: 'auren', expression: 'determined', text: 'Don\'t look down at the mist. Keep Soul Sight steady and walk straight across. I\'ve got you.' },
     ],
   },
   auren_viaduct_belfry: {
@@ -1767,6 +1805,17 @@ export const DIALOGUES: Record<string, DialogueScript> = {
     id: 'auren_quiet_sea',
     lines: [
       { speaker: 'Nio', voice: 'nio', expression: 'determined', text: 'The lantern is empty in my hand now. Auren is waiting ahead by the Great Bell.' },
+    ],
+  },
+  epilogue_reflect: {
+    id: 'epilogue_reflect',
+    lines: [
+      {
+        speaker: 'Nio',
+        voice: 'nio',
+        expression: 'warm',
+        text: 'The brass lantern hangs cool and quiet at my hip now. Morning light feels warm on my shoulders... thank you for walking with me until I could stand on my own, Auren.',
+      },
     ],
   },
 };

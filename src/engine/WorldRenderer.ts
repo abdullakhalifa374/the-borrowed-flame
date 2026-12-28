@@ -29,6 +29,19 @@ interface BellWave {
   alpha: number;
 }
 
+interface FootstepEffect {
+  kind: 'ripple' | 'ash' | 'glint' | 'puff';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  maxR: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
   if (clean.length === 6) {
@@ -50,6 +63,8 @@ export class WorldRenderer {
   private particles: Particle[] = [];
   private ripples: WaterRipple[] = [];
   private bellWaves: BellWave[] = [];
+  private footsteps: FootstepEffect[] = [];
+  private footstepTimer = 0;
   private time = 0;
 
   private aurenX = 480;
@@ -72,6 +87,8 @@ export class WorldRenderer {
     this.aurenX = x - 26;
     this.aurenY = y - 18;
     this.aurenTrail = [];
+    this.footsteps = [];
+    this.footstepTimer = 0;
   }
 
   // ==================== HANDCRAFTED TITLE SCENE ====================
@@ -570,6 +587,7 @@ export class WorldRenderer {
     this.updateWeather(dt, room, state.epilogueMode ? 'dawn' : room.weather);
     this.updateRipples(dt, room);
     this.updateBellWaves(dt);
+    this.updateFootsteps(dt, room, state, isMoving);
 
     ctx.fillStyle = state.epilogueMode ? '#293b59' : '#050811';
     ctx.fillRect(0, 0, w, h);
@@ -592,6 +610,12 @@ export class WorldRenderer {
 
     // 4. Biome-Specific 2.5D Architectural Walls & Setpiece Facades
     this.drawWalls(ctx, room, state);
+
+    // 4b. Crypt north-wall vigil candles & world-space footstep effects
+    if (room.id === 'cathedral_crypt') {
+      this.drawCryptVigilCandles(ctx);
+    }
+    this.drawFootsteps(ctx);
 
     // 5. Y-sorted Props, NPCs, Player, Companion
     type DrawItem = { y: number; draw: () => void };
@@ -637,8 +661,39 @@ export class WorldRenderer {
       });
     }
 
+    // Quiet Sea: 6 tiny floating starlight spirit-lanterns flanking the reflection path
+    if (room.id === 'quiet_sea') {
+      const lanterns = [
+        { x: 310, y: 274, phase: 0.2 },
+        { x: 545, y: 258, phase: 1.4 },
+        { x: 785, y: 268, phase: 2.6 },
+        { x: 345, y: 452, phase: 0.9 },
+        { x: 585, y: 468, phase: 2.1 },
+        { x: 820, y: 456, phase: 3.3 },
+      ];
+      for (const fl of lanterns) {
+        drawList.push({
+          y: fl.y,
+          draw: () => this.drawFloatingSpiritLantern(ctx, fl.x, fl.y, fl.phase),
+        });
+      }
+    }
+
+    // Dusk Overlook: two tiny steaming tin cups beside the farewell campfire (x: 600, y: 310)
+    if (room.id === 'cathedral_pier') {
+      drawList.push({
+        y: 332,
+        draw: () => this.drawFarewellTinCups(ctx, 566, 329),
+      });
+    }
+
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.draw();
+
+    // 5b. Cathedral Nave stained-glass moonlight beams sweeping over the mirror water
+    if (room.id === 'cathedral_nave') {
+      this.drawCathedralStainedGlassBeams(ctx, room.width, room.height);
+    }
 
     // 6. Bell resonance waves
     for (const bw of this.bellWaves) {
@@ -958,6 +1013,26 @@ export class WorldRenderer {
       ctx.strokeStyle = 'rgba(255, 240, 196, 0.32)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2b. Cathedral Nave: faint submerged stone pew lines beneath the mirror water
+    if (room.id === 'cathedral_nave') {
+      ctx.save();
+      const pewXs = [230, 330, 990, 1090];
+      for (const px of pewXs) {
+        for (let row = 0; row < 4; row++) {
+          const py = 240 + row * 82;
+          ctx.fillStyle = 'rgba(24, 38, 66, 0.36)';
+          ctx.fillRect(px, py, 74, 16);
+          ctx.strokeStyle = 'rgba(128, 172, 224, 0.14)';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(px + 1, py + 1, 72, 14);
+          // Subtle submerged stone bench highlight
+          ctx.fillStyle = 'rgba(164, 206, 248, 0.08)';
+          ctx.fillRect(px + 4, py + 2, 66, 3);
+        }
+      }
       ctx.restore();
     }
 
@@ -2025,7 +2100,7 @@ export class WorldRenderer {
       ctx.save();
       ctx.scale(1, -0.62);
       ctx.globalAlpha = 0.24;
-      this.drawNpcBody(ctx, npc, bob);
+      this.drawNpcBody(ctx, npc, bob, true);
       ctx.restore();
     }
 
@@ -2034,11 +2109,11 @@ export class WorldRenderer {
     ctx.ellipse(0, 5, 16, 6.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    this.drawNpcBody(ctx, npc, bob);
+    this.drawNpcBody(ctx, npc, bob, false);
     ctx.restore();
   }
 
-  private drawNpcBody(ctx: CanvasRenderingContext2D, npc: NpcDef, bob: number): void {
+  private drawNpcBody(ctx: CanvasRenderingContext2D, npc: NpcDef, bob: number, isReflection = false): void {
     const spr = this.sprites.getNpc(npc.appearance);
     const isSpirit = npc.appearance.startsWith('spirit_') || npc.appearance === 'auren_form';
     const scale = isSpirit ? 2.7 : 2.5;
@@ -2066,6 +2141,41 @@ export class WorldRenderer {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(spr, Math.round(-dw / 2), Math.round(-dh + 6 + bob), dw, dh);
     ctx.imageSmoothingEnabled = true;
+
+    // Subtle NPC idle micro-life accents
+    if (!isReflection) {
+      if (npc.appearance === 'talia') {
+        // Tiny rising porcelain tea steam wisps above Talia's teacup
+        for (let s = 0; s < 2; s++) {
+          const prog = ((this.time * 0.72 + s * 0.5) % 1);
+          const sx = -16 + Math.sin(this.time * 2.6 + s * 2.1) * 2.2;
+          const sy = -22 + bob - prog * 15;
+          const alpha = 0.48 * Math.sin(prog * Math.PI);
+          ctx.fillStyle = `rgba(242, 232, 213, ${alpha})`;
+          ctx.fillRect(Math.round(sx), Math.round(sy), 2, 3);
+        }
+      } else if (npc.appearance === 'pip') {
+        // Soft drifting yellow chalk dust motes near Pip's chalk-dusted hands
+        for (let c = 0; c < 3; c++) {
+          const prog = ((this.time * 0.55 + c * 0.34) % 1);
+          const cx = -13 + Math.sin(this.time * 2.1 + c * 2.3) * 6;
+          const cy = -14 + bob - prog * 12;
+          const alpha = 0.62 * Math.sin(prog * Math.PI);
+          ctx.fillStyle = `rgba(255, 241, 189, ${alpha})`;
+          ctx.fillRect(Math.round(cx), Math.round(cy), 2, 2);
+        }
+      } else if (npc.appearance === 'auren_form') {
+        // Rising golden & starlight motes ascending softly around Auren's manifest form
+        for (let m = 0; m < 6; m++) {
+          const prog = ((this.time * 0.42 + m * 0.17) % 1);
+          const mx = Math.sin(this.time * 1.3 + m * 1.45) * 24;
+          const my = -4 + bob - prog * (dh + 14);
+          const alpha = 0.72 * Math.sin(prog * Math.PI);
+          ctx.fillStyle = m % 2 === 0 ? `rgba(255, 241, 189, ${alpha})` : `rgba(205, 234, 255, ${alpha})`;
+          ctx.fillRect(Math.round(mx), Math.round(my), 2, 2);
+        }
+      }
+    }
   }
 
   private drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, isMoving: boolean, reflect?: boolean): void {
@@ -2259,6 +2369,321 @@ export class WorldRenderer {
     vig.addColorStop(1, soulSight ? 'rgba(84, 72, 184, 0.28)' : 'rgba(3, 5, 12, 0.36)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
+  }
+
+  // ==================== FINAL POLISH SETPIECE & MICRO-LIFE HELPERS ====================
+  private drawCathedralStainedGlassBeams(ctx: CanvasRenderingContext2D, _w: number, h: number): void {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const beams = [
+      { x: 320, color: 'rgba(246, 214, 146,', width: 120, slant: 135, phase: 0.0 }, // Pale gold
+      { x: 660, color: 'rgba(116, 178, 242,', width: 136, slant: 145, phase: 1.4 }, // Sapphire
+      { x: 1000, color: 'rgba(176, 152, 236,', width: 120, slant: 135, phase: 2.7 }, // Soft violet
+    ];
+    for (const b of beams) {
+      const shimmer = 0.85 + 0.15 * Math.sin(this.time * 0.9 + b.phase);
+      const topY = 92;
+      const botY = Math.min(h - 90, 565);
+      const grad = ctx.createLinearGradient(b.x, topY, b.x + b.slant, botY);
+      grad.addColorStop(0, `${b.color} ${0.19 * shimmer})`);
+      grad.addColorStop(0.55, `${b.color} ${0.1 * shimmer})`);
+      grad.addColorStop(1, `${b.color} 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(b.x - b.width * 0.36, topY);
+      ctx.lineTo(b.x + b.width * 0.36, topY);
+      ctx.lineTo(b.x + b.slant + b.width * 0.56, botY);
+      ctx.lineTo(b.x + b.slant - b.width * 0.44, botY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Soft oval stained-glass reflection pool on the mirror water where the shaft lands
+      const poolX = b.x + b.slant * 0.78;
+      const poolY = botY - 58;
+      const pg = ctx.createRadialGradient(poolX, poolY, 6, poolX, poolY, b.width * 0.65);
+      pg.addColorStop(0, `${b.color} ${0.15 * shimmer})`);
+      pg.addColorStop(1, `${b.color} 0)`);
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(poolX, poolY, b.width * 0.65, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private drawCryptVigilCandles(ctx: CanvasRenderingContext2D): void {
+    ctx.save();
+    // 8 flickering silver vigil candles tucked along the north masonry wall behind Lyra's tomb
+    const candles = [
+      { x: 290, y: 95, h: 10 },
+      { x: 356, y: 96, h: 12 },
+      { x: 424, y: 94, h: 11 },
+      { x: 486, y: 95, h: 13 },
+      { x: 594, y: 95, h: 13 },
+      { x: 656, y: 94, h: 11 },
+      { x: 724, y: 96, h: 12 },
+      { x: 790, y: 95, h: 10 },
+    ];
+    for (let i = 0; i < candles.length; i++) {
+      const c = candles[i];
+      const flick = 0.75 + 0.25 * Math.sin(this.time * (5.2 + (i % 3) * 1.1) + i * 1.9);
+
+      // Soft silver vigil glow on the obsidian stone behind the taper
+      const g = ctx.createRadialGradient(c.x, c.y - c.h - 2, 1, c.x, c.y - c.h - 2, 24 * flick);
+      g.addColorStop(0, `rgba(218, 238, 255, ${0.44 * flick})`);
+      g.addColorStop(0.5, `rgba(148, 192, 242, ${0.16 * flick})`);
+      g.addColorStop(1, 'rgba(148, 192, 242, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y - c.h - 2, 24 * flick, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny dark-inked pale silver wax candle
+      ctx.fillStyle = PAL.ink;
+      ctx.fillRect(c.x - 3, c.y - c.h, 6, c.h + 2);
+      ctx.fillStyle = '#c9d2e0';
+      ctx.fillRect(c.x - 2, c.y - c.h + 1, 4, c.h);
+      ctx.fillStyle = '#8a95a8';
+      ctx.fillRect(c.x + 1, c.y - c.h + 1, 1, c.h);
+
+      // Flickering silver-white candle flame pixel
+      const sway = Math.round(Math.sin(this.time * 7 + i * 2.3) * 0.7);
+      ctx.fillStyle = '#cdeaff';
+      ctx.fillRect(c.x - 1 + sway, c.y - c.h - 4, 3, 4);
+      ctx.fillStyle = '#fff9e6';
+      ctx.fillRect(c.x + sway, c.y - c.h - 3, 1, 2);
+    }
+    ctx.restore();
+  }
+
+  private drawFloatingSpiritLantern(ctx: CanvasRenderingContext2D, x: number, y: number, phase: number): void {
+    const bob = Math.sin(this.time * 1.6 + phase) * 2.6;
+    const pulse = 0.8 + 0.2 * Math.sin(this.time * 2.8 + phase);
+    const ly = Math.round(y + bob);
+
+    ctx.save();
+    // Delicate water ring around the floating skiff
+    const ringR = 11 + ((this.time * 7 + phase * 6) % 10);
+    ctx.strokeStyle = `rgba(196, 228, 255, ${0.28 * (1 - (ringR - 11) / 10)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, ringR, ringR * 0.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Soft starlight-gold halo
+    const g = ctx.createRadialGradient(x, ly - 5, 2, x, ly - 5, 32 * pulse);
+    g.addColorStop(0, `rgba(255, 246, 212, ${0.65 * pulse})`);
+    g.addColorStop(0.45, `rgba(154, 206, 255, ${0.24 * pulse})`);
+    g.addColorStop(1, 'rgba(154, 206, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, ly - 5, 32 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inverted reflection shimmer on the mirror sea
+    ctx.fillStyle = `rgba(255, 236, 186, ${0.2 * pulse})`;
+    ctx.fillRect(x - 4, y + 7, 8, 6);
+
+    // Crisp pixel-art miniature floating paper & brass spirit lantern
+    ctx.fillStyle = PAL.ink;
+    ctx.fillRect(x - 7, ly + 1, 14, 5);
+    ctx.fillRect(x - 5, ly - 10, 10, 12);
+    // Cedar floating base tray
+    ctx.fillStyle = '#6e4d3c';
+    ctx.fillRect(x - 6, ly + 2, 12, 3);
+    // Translucent luminous lantern body
+    ctx.fillStyle = '#e6ae54';
+    ctx.fillRect(x - 4, ly - 9, 8, 10);
+    ctx.fillStyle = '#fff9e6';
+    ctx.fillRect(x - 2, ly - 7, 4, 6);
+    // Tiny starlight crown rim
+    ctx.fillStyle = '#cdeaff';
+    ctx.fillRect(x - 4, ly - 9, 8, 2);
+    ctx.restore();
+  }
+
+  private drawFarewellTinCups(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    ctx.save();
+    // Small weathered cedar plank coaster resting beside the campfire
+    ctx.fillStyle = 'rgba(4, 6, 14, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(x + 8, y + 6, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = PAL.ink;
+    ctx.fillRect(x - 8, y - 2, 32, 11);
+    ctx.fillStyle = '#4a342c';
+    ctx.fillRect(x - 7, y - 1, 30, 9);
+    ctx.fillStyle = '#6e4d3c';
+    ctx.fillRect(x - 7, y - 1, 30, 2);
+
+    const cups = [
+      { cx: x, cy: y + 1, phase: 0 },
+      { cx: x + 15, cy: y + 3, phase: 1.7 },
+    ];
+    for (const cup of cups) {
+      // Crisp dark-inked pixel tin cup with handle & warm tea
+      ctx.fillStyle = PAL.ink;
+      ctx.fillRect(cup.cx - 4, cup.cy - 8, 9, 9);
+      ctx.fillRect(cup.cx + 4, cup.cy - 6, 3, 5);
+      // Tin metal body (3-tone slate-silver shading)
+      ctx.fillStyle = '#748db5';
+      ctx.fillRect(cup.cx - 3, cup.cy - 7, 7, 7);
+      ctx.fillStyle = '#c9d2e0';
+      ctx.fillRect(cup.cx - 3, cup.cy - 7, 3, 6);
+      ctx.fillStyle = '#394b6b';
+      ctx.fillRect(cup.cx + 2, cup.cy - 7, 2, 7);
+      // Warm amber tea rim
+      ctx.fillStyle = '#c4863c';
+      ctx.fillRect(cup.cx - 2, cup.cy - 7, 5, 2);
+
+      // Gentle rising steam wisps
+      for (let s = 0; s < 2; s++) {
+        const prog = ((this.time * 0.7 + s * 0.5 + cup.phase * 0.2) % 1);
+        const sx = cup.cx + Math.sin(this.time * 2.4 + s * 2 + cup.phase) * 2.2;
+        const sy = cup.cy - 9 - prog * 15;
+        const alpha = 0.5 * Math.sin(prog * Math.PI);
+        ctx.fillStyle = `rgba(242, 232, 213, ${alpha})`;
+        ctx.fillRect(Math.round(sx), Math.round(sy), 2, 3);
+      }
+    }
+    ctx.restore();
+  }
+
+  private updateFootsteps(dt: number, room: RoomDef, state: GameState, isMoving: boolean): void {
+    for (let i = this.footsteps.length - 1; i >= 0; i--) {
+      const f = this.footsteps[i];
+      f.life += dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.kind === 'ripple') {
+        f.r += dt * 30;
+      } else {
+        f.r += dt * 4;
+      }
+      if (f.life >= f.maxLife) {
+        this.footsteps.splice(i, 1);
+      }
+    }
+
+    if (!isMoving) {
+      this.footstepTimer = Math.min(this.footstepTimer, 0.08);
+      return;
+    }
+
+    this.footstepTimer -= dt;
+    if (this.footstepTimer > 0) return;
+    this.footstepTimer = 0.17;
+
+    const fx = state.playerX + (Math.random() - 0.5) * 8;
+    const fy = state.playerY + 3;
+    const theme = room.floorTheme;
+
+    if (theme === 'cathedral_water' || theme === 'quiet_sea' || room.fullReflection) {
+      this.footsteps.push({
+        kind: 'ripple',
+        x: fx,
+        y: fy,
+        vx: 0,
+        vy: 0,
+        r: 4,
+        maxR: 22,
+        life: 0,
+        maxLife: 0.6,
+        color: '#b8e0ff',
+      });
+      // Tiny water splash droplets
+      for (let k = 0; k < 2; k++) {
+        this.footsteps.push({
+          kind: 'glint',
+          x: fx + (k === 0 ? -4 : 4),
+          y: fy - 1,
+          vx: (k === 0 ? -14 : 14) + (Math.random() - 0.5) * 6,
+          vy: -16 - Math.random() * 10,
+          r: 1.8,
+          maxR: 2,
+          life: 0,
+          maxLife: 0.34,
+          color: '#d4eeff',
+        });
+      }
+    } else if (theme === 'village_cobble' || theme === 'hearth_hall') {
+      for (let k = 0; k < 2; k++) {
+        this.footsteps.push({
+          kind: 'ash',
+          x: fx + (Math.random() - 0.5) * 8,
+          y: fy,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -10 - Math.random() * 12,
+          r: 1.6,
+          maxR: 2.5,
+          life: 0,
+          maxLife: 0.58,
+          color: k === 0 ? '#e6ae54' : '#b89f8c',
+        });
+      }
+    } else if (theme === 'orchard_glass') {
+      for (let k = 0; k < 2; k++) {
+        this.footsteps.push({
+          kind: 'glint',
+          x: fx + (Math.random() - 0.5) * 10,
+          y: fy,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -12 - Math.random() * 10,
+          r: 2,
+          maxR: 3,
+          life: 0,
+          maxLife: 0.55,
+          color: k === 0 ? '#cdeaff' : '#bfb5e6',
+        });
+      }
+    } else {
+      this.footsteps.push({
+        kind: 'puff',
+        x: fx,
+        y: fy,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -5 - Math.random() * 6,
+        r: 3.2,
+        maxR: 6.5,
+        life: 0,
+        maxLife: 0.45,
+        color: theme === 'reed_marsh' ? '#7ea8a8' : '#96a8c4',
+      });
+    }
+
+    if (this.footsteps.length > 32) {
+      this.footsteps.splice(0, this.footsteps.length - 32);
+    }
+  }
+
+  private drawFootsteps(ctx: CanvasRenderingContext2D): void {
+    if (this.footsteps.length === 0) return;
+    ctx.save();
+    for (const f of this.footsteps) {
+      const t = f.life / f.maxLife;
+      const alpha = Math.max(0, 1 - t);
+      if (f.kind === 'ripple') {
+        ctx.strokeStyle = hexToRgba(f.color, 0.45 * alpha);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y, f.r, f.r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (f.kind === 'glint') {
+        ctx.fillStyle = hexToRgba(f.color, 0.72 * alpha);
+        const s = Math.max(2, Math.round(f.r));
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), s, s);
+      } else if (f.kind === 'ash') {
+        ctx.fillStyle = hexToRgba(f.color, 0.55 * alpha);
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
+      } else {
+        ctx.fillStyle = hexToRgba(f.color, 0.24 * alpha);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   private updateRipples(dt: number, room: RoomDef): void {

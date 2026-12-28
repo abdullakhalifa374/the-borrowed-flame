@@ -16,7 +16,7 @@ export const BATTLES: Record<string, BattleDef> = {
       'The chains drag heavily, as though anchored to a dock that rotted away years ago.',
     ],
     invokeQuotes: [
-      'Auren steps through your lantern, golden geometry flares, severing the fog effortlessly!',
+      'Auren steps through your lantern. Golden geometry flares, severing the fog effortlessly!',
       'Auren\'s ancient light burns bright and calm. For a heartbeat, you feel invincible... and strangely distant.',
     ],
     attuneActions: [
@@ -172,7 +172,7 @@ export const BATTLES: Record<string, BattleDef> = {
         progressGain: 34,
         empathyGain: 1,
         responseLines: [
-          'You tell him that clocks only move hands, they cannot steal a smile you carry inside you.',
+          'You tell him that clocks only move hands; they cannot steal a smile you carry inside you.',
           'Rain begins to fall smoothly again, washing rust from the bronze numerals.',
         ],
         bossReaction: '"If I pull the iron pin... will I still remember the sound of her laugh?"',
@@ -186,7 +186,7 @@ export const BATTLES: Record<string, BattleDef> = {
         progressGain: 48,
         empathyGain: 2,
         responseLines: [
-          'You hum the three-note Viaduct chord, Arrival, Memory, Release.',
+          'You hum the three-note Viaduct chord: Arrival, Memory, Release.',
           'Orin\'s knees buckle softly as he exhales a breath held for half a century.',
         ],
         bossReaction: '"Ah... the old bell-song. She used to hum that on the walk home..."',
@@ -210,7 +210,7 @@ export const BATTLES: Record<string, BattleDef> = {
     appearance: 'mirror',
     introLine: 'A tall silver frame stands alone in the orchard. Inside the glass, two silhouettes overlap, one towering in gold, one tiny and hesitant.',
     ambientQuotes: [
-      '"Look closely, little courier. Take away the brass lantern, what is left of you?"',
+      '"Look closely, little courier. Take away the brass lantern. What is left of you?"',
       'Glass shards orbit the frame, reflecting memories you haven\'t spoken aloud.',
       'Your reflection moves half a heartbeat before you do.',
     ],
@@ -280,10 +280,10 @@ export const BATTLES: Record<string, BattleDef> = {
     ambientQuotes: [
       '"So you found the stairway Auren bricked over. Good. My stubborn apprentice always hated being found out."',
       'Constellation rings spin gracefully across the obsidian arena.',
-      '"Show me, young vessel, will you carry their burden, or help them lay it down?"',
+      '"Show me, young vessel: will you carry their burden, or help them lay it down?"',
     ],
     invokeQuotes: [
-      'Auren gasps softly as their light rises, Lyra\'s starlight answers with a tender, aching smile.',
+      'Auren gasps softly as their light rises. Lyra\'s starlight answers with a tender, aching smile.',
       '"Still jumping in front of everyone, Auren? Some habits survive a hundred years."',
     ],
     attuneActions: [

@@ -1,7 +1,7 @@
 import { AudioEngine } from '../audio/AudioEngine';
 import { BATTLES } from '../data/battles';
 import { DIALOGUES } from '../data/dialogues';
-import { getLoreNode } from '../data/lore';
+import { getLoreNode, SHARD_MEMORIES } from '../data/lore';
 import { ROOMS } from '../data/world';
 import { createFreshGameState, SaveManager } from '../storage/SaveManager';
 import { DialogueChoice, DialogueLine, EndingId, GameState, MetaProgress, Rect, RoomDef, SettingsState } from '../types';
@@ -319,10 +319,17 @@ export class Game {
     this.ui.renderTitle(this.meta, this.audio.isUnlocked(), this.shouldShowTouch());
   }
 
+  private syncMetaFlags(state: GameState): void {
+    if (this.meta.completedRuns > 0) state.flags['ng_plus_run'] = true;
+    if (this.meta.endingsSeen.includes('amber')) state.flags['seen_amber_ever'] = true;
+    if (this.meta.endingsSeen.includes('iron')) state.flags['seen_iron_ever'] = true;
+  }
+
   private startNewGame(slotId: number): void {
     this.audio.unlock();
     this.audio.playSfx('ui_select');
     this.state = createFreshGameState(slotId, this.meta.settings.gentleFlame);
+    this.syncMetaFlags(this.state);
     SaveManager.saveSlot(this.state);
     this.startPrologue();
   }
@@ -363,6 +370,7 @@ export class Game {
     }
     this.audio.playSfx('ui_select');
     this.state = loaded;
+    this.syncMetaFlags(this.state);
     this.enterRoom(loaded.roomId, loaded.playerX, loaded.playerY, true);
   }
 
@@ -446,6 +454,10 @@ export class Game {
   private talkToAuren(): void {
     if (!this.state || this.mode !== 'explore') return;
     const room = ROOMS[this.state.roomId];
+    if (this.state.epilogueMode && room?.id !== 'wharf_pier' && room?.id !== 'lyr_square') {
+      this.startDialogue('epilogue_reflect');
+      return;
+    }
     if (room?.aurenCommentId) {
       this.startDialogue(room.aurenCommentId);
     }
@@ -790,7 +802,11 @@ export class Game {
     this.state.shardsFound.push(shardId);
     this.state.hp = Math.min(this.state.maxHp, this.state.hp + 15);
     this.audio.playSfx('shard');
-    this.ui.showToast('Memory Shard Gathered', `${this.state.shardsFound.length} / 12 crystallized echoes collected.`);
+    const mem = SHARD_MEMORIES[shardId];
+    this.ui.showToast(
+      mem ? `${mem.title} (${this.state.shardsFound.length}/12)` : `Memory Shard (${this.state.shardsFound.length}/12)`,
+      mem ? `"${mem.line}"` : `${this.state.shardsFound.length} / 12 crystallized echoes collected.`
+    );
     this.saveNow(false);
     this.refreshExploreHud();
   }
@@ -854,7 +870,7 @@ export class Game {
           isMoving = this.updateExploration(dt, room);
         } else if (this.mode === 'dialogue') {
           this.updateDialogueTypewriter(dt);
-          this.ui.updatePortraitTick(now / 1000);
+          this.ui.updatePortraitTick(now / 1000, !this.dialogueFinishedLine);
         }
 
         this.updateCamera(dt, w, h, room);
@@ -915,7 +931,17 @@ export class Game {
       this.stepAccum += dt;
       if (this.stepAccum > 0.32) {
         this.stepAccum = 0;
-        this.audio.playSfx('step');
+        const surface =
+          room.floorTheme === 'cathedral_water' || room.floorTheme === 'quiet_sea'
+            ? 'water'
+            : room.floorTheme === 'wharf_wood' || room.floorTheme === 'teahouse_wood'
+            ? 'wood'
+            : room.floorTheme === 'reed_marsh'
+            ? 'marsh'
+            : room.floorTheme === 'orchard_glass'
+            ? 'glass'
+            : 'stone';
+        this.audio.playSfx('step', surface);
       }
     }
 
@@ -1087,9 +1113,11 @@ export class Game {
     let changed = false;
     while (this.dialogueCharAccum >= 1 && this.dialogueCharIndex < line.text.length) {
       const ch = line.text[this.dialogueCharIndex];
+      const lookahead = line.text.slice(this.dialogueCharIndex, this.dialogueCharIndex + 16);
+      const moodHint = lookahead.includes('?') ? 'question' : lookahead.includes('!') ? 'exclaim' : 'normal';
       this.dialogueCharIndex += 1;
-      this.dialogueCharAccum -= ch === '.' || ch === '!' || ch === '?' ? 5 : ch === ',' || ch === ', ' ? 2.5 : 1;
-      this.audio.playVoiceBlip(line.voice, ch);
+      this.dialogueCharAccum -= ch === '.' || ch === '!' || ch === '?' ? 5 : ch === ',' || ch === ';' ? 2.5 : 1;
+      this.audio.playVoiceBlip(line.voice, ch, moodHint);
       changed = true;
     }
 
@@ -1099,7 +1127,13 @@ export class Game {
     }
 
     if (changed) {
-      this.ui.renderDialogue(line, line.text.slice(0, this.dialogueCharIndex), this.dialogueFinishedLine, this.state);
+      this.ui.renderDialogue(
+        line,
+        line.text.slice(0, this.dialogueCharIndex),
+        this.dialogueFinishedLine,
+        this.state,
+        this.dialogueSelectedChoice
+      );
     }
   }
 }

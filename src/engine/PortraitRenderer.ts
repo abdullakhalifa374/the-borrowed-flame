@@ -349,6 +349,7 @@ const FACE_LANDMARKS: Record<VoiceId, PortraitLandmarks> = {
     browY: 4,
     leftCheek: { x: 6, y: 8, w: 2 },
     rightCheek: { x: 16, y: 8, w: 2 },
+    mouth: { x: 11, y: 10, w: 2 },
     lidColor: '#c4967a',
     lashColor: '#4a342c',
   },
@@ -423,7 +424,8 @@ export function drawPortrait(
   canvas: HTMLCanvasElement,
   voice: VoiceId,
   expression: Expression = 'neutral',
-  time = 0
+  time = 0,
+  isTalking = false
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -672,6 +674,58 @@ export function drawPortrait(
     fadeBase.addColorStop(1, 'rgba(6, 10, 22, 0.65)');
     ctx.fillStyle = fadeBase;
     ctx.fillRect(0, h * 0.65, w, h * 0.35);
+  }
+
+  // 5. Dialogue speaking animation (stops cleanly when isTalking is false)
+  if (isTalking) {
+    if (lm.isSpirit) {
+      // Softly pulse Auren / Spirit / Orin inner eye and halo luminance while speaking
+      const speakPulse = 0.5 + 0.5 * Math.sin(time * Math.PI * 5.2);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const haloR = w * (0.34 + speakPulse * 0.08);
+      const hg = ctx.createRadialGradient(w * 0.5, h * 0.34, 2, w * 0.5, h * 0.34, haloR);
+      if (voice === 'auren') {
+        hg.addColorStop(0, `rgba(255, 246, 206, ${0.26 + speakPulse * 0.22})`);
+        hg.addColorStop(0.55, `rgba(110, 176, 237, ${0.12 + speakPulse * 0.1})`);
+        hg.addColorStop(1, 'rgba(110, 176, 237, 0)');
+      } else if (voice === 'orin') {
+        hg.addColorStop(0, `rgba(236, 192, 110, ${0.24 + speakPulse * 0.2})`);
+        hg.addColorStop(1, 'rgba(236, 192, 110, 0)');
+      } else {
+        hg.addColorStop(0, `rgba(205, 234, 255, ${0.26 + speakPulse * 0.22})`);
+        hg.addColorStop(1, 'rgba(110, 176, 237, 0)');
+      }
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.34, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner eye / clock-center luminance glint
+      if (!blink && lm.leftEye && lm.rightEye) {
+        ctx.fillStyle = `rgba(255, 252, 232, ${0.45 + speakPulse * 0.5})`;
+        pxRect(lm.leftEye.x, lm.leftEye.y, lm.leftEye.w, lm.leftEye.h);
+        pxRect(lm.rightEye.x, lm.rightEye.y, lm.rightEye.w, lm.rightEye.h);
+      } else if (voice === 'orin') {
+        ctx.fillStyle = `rgba(255, 244, 198, ${0.4 + speakPulse * 0.45})`;
+        pxRect(11, 5, 2, 2);
+      }
+      ctx.restore();
+    } else if (lm.mouth && expression !== 'surprised') {
+      // Crisp 5.4 Hz stepped pixel mouth open/closed toggle for human speakers
+      const step = Math.floor(time * 5.4) % 3;
+      if (step === 1) {
+        // Half-open speaking mouth
+        ctx.fillStyle = '#45242d';
+        pxRect(lm.mouth.x, lm.mouth.y, lm.mouth.w, 1);
+      } else if (step === 2) {
+        // Open speaking mouth with warm lower-lip highlight
+        ctx.fillStyle = '#2b141b';
+        pxRect(lm.mouth.x, lm.mouth.y, lm.mouth.w, 2);
+        ctx.fillStyle = '#8f525e';
+        pxRect(lm.mouth.x, lm.mouth.y + 1, lm.mouth.w, 1);
+      }
+    }
   }
 
   ctx.restore();

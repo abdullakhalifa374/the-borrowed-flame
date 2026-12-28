@@ -1,4 +1,4 @@
-import { LORE_NODES } from '../data/lore';
+import { LORE_NODES, SHARD_MEMORIES } from '../data/lore';
 import { getTasks } from '../data/tasks';
 import { REGION_ORDER, ROOMS } from '../data/world';
 import { BattleEngine } from '../engine/BattleEngine';
@@ -48,7 +48,7 @@ Your hands are smaller than a Keeper's, and completely your own.`,
 For one radiant heartbeat, across the shining water, a second lantern rises on the far shore to meet Auren halfway.
 
 When morning finally breaks over the Vale of Still Bells, you do not feel left behind.
-You carry no ghost, only the warmth of having loved someone well enough to walk them to the door.`,
+You carry no ghost: only the warmth of having loved someone well enough to walk them to the door.`,
     dawnTheme: true,
     canEpilogue: true,
   },
@@ -56,7 +56,7 @@ You carry no ghost, only the warmth of having loved someone well enough to walk 
     label: 'Ending II · Stillness',
     title: 'Amber Twilight',
     poem: `You step away from the Great Bell and fold both hands around the cracked brass lantern.
-Auren's golden flame settles gently back beside your heart, warm, protective, eternal.
+Auren's golden flame settles gently back beside your heart: warm, protective, eternal.
 
 The sun remains one finger-width above the sea.
 Nothing will ever hurt you here, and nothing will ever change.
@@ -424,7 +424,7 @@ export class UIManager {
 
     this.portraitCanvas = box.querySelector('#dialogue-portrait');
     if (this.portraitCanvas) {
-      drawPortrait(this.portraitCanvas, line.voice, line.expression ?? 'neutral', performance.now() / 1000);
+      drawPortrait(this.portraitCanvas, line.voice, line.expression ?? 'neutral', performance.now() / 1000, !isFinished);
     }
 
     if (showChoices) {
@@ -438,13 +438,14 @@ export class UIManager {
     }
   }
 
-  public updatePortraitTick(timeSec: number): void {
+  public updatePortraitTick(timeSec: number, isTalking = false): void {
     if (this.portraitCanvas && this.activeDialogueLine) {
       drawPortrait(
         this.portraitCanvas,
         this.activeDialogueLine.voice,
         this.activeDialogueLine.expression ?? 'neutral',
-        timeSec
+        timeSec,
+        isTalking
       );
     }
   }
@@ -555,19 +556,37 @@ export class UIManager {
 
     const relBtn = this.mainLayerEl.querySelector('#bt-release') as HTMLElement | null;
     if (relBtn) relBtn.style.display = ready ? 'inline-flex' : 'none';
+
+    const dashBtn = this.mainLayerEl.querySelector('#bt-dash') as HTMLButtonElement | null;
+    if (dashBtn) {
+      const readyFrac = battle.getDashReadyFraction();
+      dashBtn.style.opacity = readyFrac >= 0.99 ? '1' : '0.48';
+    }
+  }
+
+  private getLegacyTitle(ending: EndingId, state: GameState): string {
+    if (ending === 'echo') return 'Witness of the Unspoken Promise';
+    if (ending === 'iron') return 'Solitary Breaker of the Dusk';
+    if (ending === 'amber') return 'Keeper of Eternal Twilight';
+    if (state.soothedSpirits.length >= 4 && state.invokeCount <= 1) return 'Light of Your Own Hands';
+    if (state.soothedSpirits.length >= 3) return 'Listener of the Still Vale';
+    if (state.invokeCount >= 4) return 'Bearer of Borrowed Fire';
+    return 'Traveler of the First Morning';
   }
 
   public renderEnding(ending: EndingId, state: GameState, meta: MetaProgress): void {
     const info = ENDING_TEXTS[ending];
     const mins = Math.max(1, Math.round(state.playTimeSeconds / 60));
+    const legacy = this.getLegacyTitle(ending, state);
 
     this.mainLayerEl.innerHTML = `
       <div class="ending-screen ${info.dawnTheme ? 'dawn-theme' : ''}">
         <div class="ending-label">${this.esc(info.label)}</div>
         <h1 class="ending-title">${this.esc(info.title)}</h1>
-        <div class="title-ornament" style="margin-bottom:22px;"><span></span>${ICONS.lantern}<span></span></div>
+        <div class="ending-legacy">${ICONS.diamond} ${this.esc(legacy)} ${ICONS.diamond}</div>
+        <div class="title-ornament" style="margin-bottom:20px;"><span></span>${ICONS.lantern}<span></span></div>
         <p class="ending-poem">${this.esc(info.poem)}</p>
-        <div style="font-size:0.78rem;color:#9aa8c4;margin-bottom:26px;letter-spacing:0.1em;text-transform:uppercase;">
+        <div class="ending-stats">
           Memories: ${state.loreUnlocked.length}/16 · Shards: ${state.shardsFound.length}/12 · Endings: ${meta.endingsSeen.length}/4 · ${mins}m
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
@@ -661,6 +680,23 @@ export class UIManager {
                 ${unlocked ? `<div class="lore-quote">${this.esc(sel.inscription)}</div>` : ''}
               </div>
             </div>
+            ${
+              state.shardsFound.length > 0
+                ? `
+              <div class="shard-strip">
+                <div class="task-section-title" style="margin-top:16px;">${ICONS.shard} Gathered Shard Whispers (${state.shardsFound.length} / 12)</div>
+                <div class="shard-grid">
+                  ${state.shardsFound
+                    .map((sid) => {
+                      const m = SHARD_MEMORIES[sid];
+                      if (!m) return '';
+                      return `<div class="shard-card"><div class="shard-card-title">${this.esc(m.title)}</div><div class="shard-card-line">"${this.esc(m.line)}"</div></div>`;
+                    })
+                    .join('')}
+                </div>
+              </div>`
+                : ''
+            }
           </div>
         </div>
       </div>

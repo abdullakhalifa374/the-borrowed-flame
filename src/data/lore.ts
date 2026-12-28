@@ -114,7 +114,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 44,
     connections: ['lore_hearth_oath', 'lore_orin_minutes'],
     summary:
-      'The three bronze gallery chimes were tuned by Keepers to match the heartbeat of a calmer time: Low, High, Middle, Arrival, Memory, Release.',
+      'The three bronze gallery chimes were tuned by Keepers to match the heartbeat of a calmer time. Low, High, Middle: Arrival, Memory, Release.',
     inscription:
       '"Do not ring from smallest to tallest. Begin in the deep, reach for the sky, and settle in the middle where a human heart lives."',
   },
@@ -205,7 +205,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 70,
     connections: ['lore_first_keeper'],
     summary:
-      'Auren held the dusk not only for the village, they were terrified of stepping across the Quiet Sea and facing Lyra after breaking the Keeper\'s oath.',
+      'Auren held the dusk not only for the village. They were terrified of stepping across the Quiet Sea and facing Lyra after breaking the Keeper\'s oath.',
     inscription:
       '"Even the strongest light can be afraid of the dark. Sometimes the one who saved you needs you to be brave enough to walk them to the door."',
   },
@@ -214,3 +214,54 @@ export const LORE_NODES: LoreNode[] = [
 export function getLoreNode(id: string): LoreNode | undefined {
   return LORE_NODES.find((n) => n.id === id);
 }
+
+export const SHARD_MEMORIES: Record<string, { title: string; line: string }> = {
+  shard_1: {
+    title: 'Shard I · Salt & Brass',
+    line: 'Before the water rose, a lantern fell between the pilings and refused to go out.',
+  },
+  shard_2: {
+    title: 'Shard II · The Last Ferry',
+    line: 'Fifty-two wet planks from shore to mooring. Someone waited until the rope turned to rust.',
+  },
+  shard_3: {
+    title: 'Shard III · Chamomile Steam',
+    line: 'She always brewed too much tea, hoping the scent alone might call someone home.',
+  },
+  shard_4: {
+    title: 'Shard IV · Ink & Ash',
+    line: 'Every household signed the page with trembling hands, asking the evening never to end.',
+  },
+  shard_5: {
+    title: 'Shard V · Quiet Rain',
+    line: 'Thirty days of rain fell without thunder, and the harbor bells grew too heavy to pull.',
+  },
+  shard_6: {
+    title: 'Shard VI · Torn Indigo',
+    line: 'A Keeper stood upon the high arches as hands clutched their coat, begging for mercy.',
+  },
+  shard_7: {
+    title: 'Shard VII · Harvest Lanterns',
+    line: 'Once, paper lanterns drifted over the valley like warm stars, and morning always came.',
+  },
+  shard_8: {
+    title: 'Shard VIII · The Sealed Vessel',
+    line: 'To hold the sky still, a Keeper poured their own heartbeat into a cracked brass lamp.',
+  },
+  shard_9: {
+    title: 'Shard IX · Borrowed Warmth',
+    line: 'Every time a giant shields your shoulder, a little more of their own ember turns to silver ash.',
+  },
+  shard_10: {
+    title: 'Shard X · Mirror Water',
+    line: 'In the flooded nave, the reflection of the sky stayed motionless for a hundred autumns.',
+  },
+  shard_11: {
+    title: 'Shard XI · The Teacher\'s Lamp',
+    line: 'Lyra set her lantern down with steady hands and smiled as the tide carried her across.',
+  },
+  shard_12: {
+    title: 'Shard XII · Past the Horizon',
+    line: 'No judgment waits beyond the Quiet Sea. Only an open chair and a warm welcome home.',
+  },
+};
