@@ -37,6 +37,8 @@ export class Game {
   private keys = new Set<string>();
   private dashPressed = false;
   private confirmPressed = false;
+  private shiftPressed = false;
+  private teaPressed = false;
   private touchMove = { x: 0, y: 0 };
   private battleTouchTarget: { x: number; y: number } | null = null;
   private isTouchDevice = false;
@@ -127,12 +129,17 @@ export class Game {
       }
 
       if (this.mode === 'battle' && this.battle) {
-        if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') {
+        if (code === 'Space') {
           this.dashPressed = true;
-          this.confirmPressed = true;
         }
         if (code === 'KeyE' || code === 'Enter' || code === 'KeyZ') {
           this.confirmPressed = true;
+        }
+        if (code === 'KeyQ' || code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX') {
+          this.shiftPressed = true;
+        }
+        if (code === 'KeyR') {
+          this.teaPressed = true;
         }
         return;
       }
@@ -158,18 +165,14 @@ export class Game {
       this.keys.delete(e.code);
     });
 
-    // Touch D-pad & Battle direct touch drag
+    // Touch D-pad & Astrolabe direct touch glide
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.mode === 'battle' && this.battle) {
-        if (this.battle.phase === 'strike_timing') {
-          this.battle.confirmStrike();
-        } else if (this.battle.phase === 'dodge') {
-          this.battleTouchTarget = { x: e.clientX, y: e.clientY };
-        }
+        this.battleTouchTarget = { x: e.clientX, y: e.clientY };
       }
     });
     this.canvas.addEventListener('pointermove', (e) => {
-      if (this.mode === 'battle' && this.battle?.phase === 'dodge' && e.buttons > 0) {
+      if (this.mode === 'battle' && this.battle && e.buttons > 0) {
         this.battleTouchTarget = { x: e.clientX, y: e.clientY };
       }
     });
@@ -665,10 +668,14 @@ export class Game {
         my,
         dashPressed: this.dashPressed,
         confirmPressed: this.confirmPressed,
+        shiftPressed: this.shiftPressed,
+        teaPressed: this.teaPressed,
         touchTarget: this.battleTouchTarget,
       });
       this.dashPressed = false;
       this.confirmPressed = false;
+      this.shiftPressed = false;
+      this.teaPressed = false;
       this.battle.render(this.ctx, w, h);
     } else if (this.state) {
       const room = ROOMS[this.state.roomId];

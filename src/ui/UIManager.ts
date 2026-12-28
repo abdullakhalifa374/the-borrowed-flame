@@ -4,6 +4,7 @@ import { BattleEngine } from '../engine/BattleEngine';
 import { drawPortrait } from '../engine/PortraitRenderer';
 import { SaveManager } from '../storage/SaveManager';
 import { DialogueChoice, DialogueLine, EndingId, GameState, MetaProgress, SettingsState } from '../types';
+import { ICONS } from './Icons';
 
 export interface UIHooks {
   onNewGame: (slotId: number) => void;
@@ -115,7 +116,7 @@ export class UIManager {
   public showAreaBanner(title: string, subtitle: string): void {
     this.areaBannerEl.innerHTML = `
       <div class="area-banner-title">${this.esc(title)}</div>
-      <div class="area-banner-line"></div>
+      <div class="area-banner-ornament"><span></span>${ICONS.diamond}<span></span></div>
       <div class="area-banner-sub">${this.esc(subtitle)}</div>
     `;
     this.areaBannerEl.classList.add('show');
@@ -128,7 +129,7 @@ export class UIManager {
   public showToast(title: string, body: string): void {
     const el = document.createElement('div');
     el.className = 'toast';
-    el.innerHTML = `<div class="toast-title">${this.esc(title)}</div><div class="toast-body">${this.esc(body)}</div>`;
+    el.innerHTML = `<div class="toast-title">${ICONS.diamond} ${this.esc(title)}</div><div class="toast-body">${this.esc(body)}</div>`;
     this.toastStackEl.appendChild(el);
     window.setTimeout(() => {
       el.style.opacity = '0';
@@ -146,10 +147,11 @@ export class UIManager {
         <div class="title-header">
           <div class="title-kicker">A Tale of Two Souls &amp; Five Silent Bells</div>
           <h1 class="title-main">THE BORROWED FLAME</h1>
+          <div class="title-ornament"><span></span>${ICONS.lantern}<span></span></div>
           <p class="title-sub">"Some lights are lent to carry us through the dark—until we learn to stand in the dawn."</p>
           ${
             endingsCount > 0
-              ? `<div class="title-stars-badge">✦ ${endingsCount} / 4 Endings Remembered</div>`
+              ? `<div class="title-stars-badge">${ICONS.diamond} ${endingsCount} / 4 Endings Remembered</div>`
               : ''
           }
         </div>
@@ -157,15 +159,15 @@ export class UIManager {
         <div class="title-menu">
           ${
             recent
-              ? `<button class="menu-btn" id="btn-continue">Continue Journey</button>`
+              ? `<button class="menu-btn" id="btn-continue"><span class="btn-dia">${ICONS.diamond}</span>Continue Journey<span class="btn-dia">${ICONS.diamond}</span></button>`
               : ''
           }
-          <button class="menu-btn" id="btn-new">${recent ? 'New Journey / Save Slots' : 'Begin Journey'}</button>
+          <button class="menu-btn" id="btn-new"><span class="btn-dia">${ICONS.diamond}</span>${recent ? 'Save Slots' : 'Begin Journey'}<span class="btn-dia">${ICONS.diamond}</span></button>
           <button class="menu-btn secondary" id="btn-settings">Audio &amp; Settings</button>
         </div>
 
         <div class="title-footer">
-          WASD / Arrows to Walk · E / Enter to Interact · Q for Soul Sight · T to Speak · All progress saved locally
+          WASD / Arrows · E Interact · Q Soul Sight · T Companion · Saved Locally
         </div>
       </div>
     `;
@@ -174,11 +176,8 @@ export class UIManager {
       if (recent) this.hooks.onContinueSlot(recent.slotId);
     });
     this.mainLayerEl.querySelector('#btn-new')?.addEventListener('click', () => {
-      if (!recent) {
-        this.hooks.onNewGame(1);
-      } else {
-        this.hooks.onOpenModal('slots');
-      }
+      if (!recent) this.hooks.onNewGame(1);
+      else this.hooks.onOpenModal('slots');
     });
     this.mainLayerEl.querySelector('#btn-settings')?.addEventListener('click', () => {
       this.hooks.onOpenModal('settings');
@@ -192,44 +191,63 @@ export class UIManager {
     showTouch: boolean
   ): void {
     const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
-    const bellPips = [1, 2, 3, 4, 5]
-      .map((i) => `<span class="bell-pip ${state.bellsRung.includes(i) ? 'rung' : ''}" title="Bell ${i}"></span>`)
+    const bellIcons = [1, 2, 3, 4, 5]
+      .map(
+        (i) =>
+          `<span class="bell-icon ${state.bellsRung.includes(i) ? 'rung' : ''}" title="Bell ${i}">${ICONS.bell(
+            state.bellsRung.includes(i)
+          )}</span>`
+      )
       .join('');
 
     this.mainLayerEl.innerHTML = `
       <div class="hud-top">
-        <div class="hud-lantern-card">
-          <div class="hud-row">
-            <span class="hud-label">${state.epilogueMode ? 'Morning' : 'Warmth'}</span>
-            <span class="hud-value">${state.hp} / ${state.maxHp}</span>
-          </div>
-          <div class="hud-hp-bar"><div class="hud-hp-fill" style="width:${hpPct}%"></div></div>
-          <div class="hud-row" style="margin-top:2px;">
-            <span class="hud-label">Bells</span>
-            <div class="hud-bells">${bellPips}</div>
-          </div>
-          <div class="hud-row">
-            <span class="hud-label">Tea · Shards</span>
-            <span class="hud-value">${state.teaCount}/${state.maxTea} · ${state.shardsFound.length}/12</span>
+        <div class="hud-crest">
+          <div class="crest-emblem">${ICONS.lantern}</div>
+          <div class="crest-stats">
+            <div class="crest-row">
+              <span class="crest-label">${state.epilogueMode ? 'Morning' : 'Warmth'}</span>
+              <span class="crest-num">${state.hp}<span class="crest-dim">/${state.maxHp}</span></span>
+            </div>
+            <div class="crest-vessel">
+              <div class="crest-vessel-fill" style="width:${hpPct}%"></div>
+            </div>
+            <div class="crest-meta">
+              <div class="crest-bells">${bellIcons}</div>
+              <div class="crest-counters">
+                <span class="crest-chip" title="Chamomile Tea">${ICONS.tea} ${state.teaCount}</span>
+                <span class="crest-chip" title="Memory Shards">${ICONS.shard} ${state.shardsFound.length}</span>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="hud-actions">
           ${
             !state.epilogueMode
-              ? `<button class="hud-pill ${soulSight ? 'active-soul' : ''}" id="hud-soul">Soul Sight <span class="key-hint">Q</span></button>`
+              ? `<button class="hud-btn ${soulSight ? 'active-soul' : ''}" id="hud-soul" title="Toggle Soul Sight (Q)">
+                  ${ICONS.eye}<span>Soul Sight</span><kbd>Q</kbd>
+                </button>`
               : ''
           }
-          <button class="hud-pill" id="hud-talk">${state.epilogueMode ? 'Reflect' : 'Auren'} <span class="key-hint">T</span></button>
-          <button class="hud-pill" id="hud-journal">Lore (${state.loreUnlocked.length}/16) <span class="key-hint">J</span></button>
-          <button class="hud-pill" id="hud-map">Map <span class="key-hint">M</span></button>
-          <button class="hud-pill" id="hud-pause">Menu <span class="key-hint">Esc</span></button>
+          <button class="hud-btn" id="hud-talk" title="Speak with Companion (T)">
+            ${ICONS.flame}<span>${state.epilogueMode ? 'Reflect' : 'Auren'}</span><kbd>T</kbd>
+          </button>
+          <button class="hud-btn" id="hud-journal" title="Constellation Journal (J)">
+            ${ICONS.constellation}<span>${state.loreUnlocked.length}/16</span><kbd>J</kbd>
+          </button>
+          <button class="hud-btn" id="hud-map" title="World Map (M)">
+            ${ICONS.compass}<span>Map</span><kbd>M</kbd>
+          </button>
+          <button class="hud-btn icon-only" id="hud-pause" title="Menu (Esc)">
+            ${ICONS.menu}
+          </button>
         </div>
       </div>
 
       ${
         promptLabel
-          ? `<button class="interact-prompt" id="hud-interact"><span class="key-hint">E</span> ${this.esc(promptLabel)}</button>`
+          ? `<button class="interact-prompt" id="hud-interact"><kbd>E</kbd><span>${this.esc(promptLabel)}</span></button>`
           : ''
       }
 
@@ -264,10 +282,10 @@ export class UIManager {
     state: GameState
   ): void {
     this.activeDialogueLine = line;
-    let box = this.mainLayerEl.querySelector('.dialogue-container') as HTMLDivElement | null;
+    let box = this.mainLayerEl.querySelector('.dialogue-frame') as HTMLDivElement | null;
     if (!box) {
       box = document.createElement('div');
-      box.className = 'dialogue-container';
+      box.className = 'dialogue-frame';
       this.mainLayerEl.appendChild(box);
       box.addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('button')) return;
@@ -279,23 +297,28 @@ export class UIManager {
     const showChoices = isFinished && availableChoices.length > 0;
 
     box.innerHTML = `
-      <div class="dialogue-portrait-wrap">
-        <canvas id="dialogue-portrait" width="84" height="84"></canvas>
-      </div>
-      <div class="dialogue-content">
-        <div class="dialogue-speaker">
-          <span>${this.esc(line.speaker)}</span>
+      <div class="dialogue-nameplate">${this.esc(line.speaker)}</div>
+      <div class="dialogue-inner">
+        <div class="dialogue-portrait-wrap">
+          <canvas id="dialogue-portrait" width="96" height="96"></canvas>
         </div>
-        <div class="dialogue-text ${line.effect === 'whisper' ? 'whisper' : ''}">${this.esc(shownText)}</div>
-        ${
-          showChoices
-            ? `<div class="dialogue-choices">${availableChoices
-                .map((c, idx) => `<button class="dialogue-choice-btn" data-idx="${idx}">▸ ${this.esc(c.text)}</button>`)
-                .join('')}</div>`
-            : isFinished
-            ? `<div class="dialogue-continue">Press E / Space / Click ▸</div>`
-            : ''
-        }
+        <div class="dialogue-content">
+          <div class="dialogue-text ${line.effect === 'whisper' ? 'whisper' : ''}">${this.esc(shownText)}</div>
+          ${
+            showChoices
+              ? `<div class="dialogue-choices">${availableChoices
+                  .map(
+                    (c, idx) =>
+                      `<button class="dialogue-choice-btn" data-idx="${idx}"><span class="choice-dia">${ICONS.diamond}</span>${this.esc(
+                        c.text
+                      )}</button>`
+                  )
+                  .join('')}</div>`
+              : isFinished
+              ? `<div class="dialogue-continue"><span>Continue</span>${ICONS.chevronDown}</div>`
+              : ''
+          }
+        </div>
       </div>
     `;
 
@@ -329,102 +352,68 @@ export class UIManager {
   public clearDialogue(): void {
     this.activeDialogueLine = null;
     this.portraitCanvas = null;
-    this.mainLayerEl.querySelector('.dialogue-container')?.remove();
+    this.mainLayerEl.querySelector('.dialogue-frame')?.remove();
   }
 
+  // Minimal, Unobtrusive Astrolabe Duel HUD (leaves the entire circular Bell-Astrolabe open!)
   public renderBattleHud(battle: BattleEngine): void {
     const hpPct = Math.max(0, Math.round((battle.bossHp / battle.def.maxHp) * 100));
     const soothePct = Math.max(0, Math.min(100, Math.round((battle.soothe / battle.def.sootheTarget) * 100)));
+    const pPct = Math.max(0, Math.round((battle.playerHp / battle.playerMaxHp) * 100));
+    const wickPct = Math.max(0, Math.round(battle.aurenEnergy));
     const ready = battle.isSootheReady();
-
-    let bottomControls = '';
-    if (battle.phase === 'menu') {
-      bottomControls = `
-        <div class="battle-cmd-grid">
-          <button class="battle-btn" id="bt-strike">STRIKE<span class="sub">Your Flame</span></button>
-          <button class="battle-btn ${ready ? 'soothe-ready' : ''}" id="bt-attune">${ready ? 'RELEASE' : 'ATTUNE'}<span class="sub">${ready ? 'Let Them Rest' : 'Listen & Reach'}</span></button>
-          <button class="battle-btn invoke" id="bt-invoke" ${battle.def.isFinale ? 'style="opacity:0.45;"' : ''}>INVOKE<span class="sub">${battle.def.isFinale ? 'Lantern Empty' : 'Call Auren'}</span></button>
-          <button class="battle-btn" id="bt-tea" ${battle.teaCount <= 0 ? 'disabled' : ''}>MEND<span class="sub">Tea (${battle.teaCount})</span></button>
-        </div>
-      `;
-    } else if (battle.phase === 'attune_menu') {
-      const actions = battle.getAvailableAttuneActions();
-      bottomControls = `
-        <div class="attune-list">
-          ${actions
-            .map(
-              (a, i) => `
-            <button class="attune-item" data-aidx="${i}">
-              <div class="title">${this.esc(a.label)}</div>
-              <div class="hint">${this.esc(a.hint)}</div>
-            </button>`
-            )
-            .join('')}
-          <button class="attune-item" id="bt-back">
-            <div class="title">← Back</div>
-            <div class="hint">Return to main commands</div>
-          </button>
-        </div>
-      `;
-    } else if (battle.phase === 'strike_timing') {
-      bottomControls = `
-        <div style="text-align:center;">
-          <button class="menu-btn" id="bt-confirm-strike" style="width:240px;">Strike Now [Space / E]</button>
-        </div>
-      `;
-    } else if (battle.phase === 'dodge') {
-      bottomControls = `
-        <div style="text-align:center;font-size:0.82rem;color:#b8c8e2;letter-spacing:0.06em;">
-          Move with WASD / Arrows (or Drag) · Press SPACE / SHIFT to Dash · Catch <span style="color:#7ee3b8;">Emerald Orbs</span> to build Resonance!
-        </div>
-      `;
-    }
 
     this.mainLayerEl.innerHTML = `
       <div class="battle-overlay">
-        <div class="battle-header">
+        <div class="astrolabe-header">
           <div class="battle-boss-name">${this.esc(battle.def.name)}</div>
           <div class="battle-boss-sub">${this.esc(battle.def.subtitle)}</div>
           <div class="battle-bars">
             <div class="bar-wrap">
-              <label><span>Form</span><span>${battle.bossHp}/${battle.def.maxHp}</span></label>
+              <label><span>Form</span><span>${hpPct}%</span></label>
               <div class="bar-track"><div class="bar-fill-hp" style="width:${hpPct}%"></div></div>
             </div>
             <div class="bar-wrap">
-              <label><span>Resonance (Soothe)</span><span>${soothePct}%</span></label>
+              <label><span>Understanding</span><span>${soothePct}%</span></label>
               <div class="bar-track"><div class="bar-fill-soothe" style="width:${soothePct}%"></div></div>
             </div>
           </div>
+          <div class="astrolabe-whisper">${this.esc(battle.narration)}</div>
         </div>
 
-        <div class="battle-bottom">
-          <div class="battle-stats-strip">
-            <span>Nio's Warmth: <strong style="color:#f5d284;">${battle.playerHp} / ${battle.playerMaxHp}</strong></span>
-            <span>Turn ${battle.turnNumber + 1}</span>
+        <div class="astrolabe-footer">
+          <div class="astro-gauge">
+            <span class="crest-label">Warmth</span>
+            <div class="crest-vessel" style="width:110px;"><div class="crest-vessel-fill" style="width:${pPct}%"></div></div>
+            <span class="crest-num">${battle.playerHp}</span>
           </div>
-          <div class="battle-narration">${this.esc(battle.narration)}</div>
-          ${bottomControls}
+
+          <div class="astro-controls">
+            <button class="hud-btn ${battle.aurenShiftActive ? 'active-soul' : ''}" id="bt-shift" ${
+      battle.def.isFinale ? 'style="opacity:0.45;"' : ''
+    }>
+              ${ICONS.flame}<span>${battle.def.isFinale ? 'Lantern Empty' : battle.aurenShiftActive ? 'Auren Active' : 'Auren Shift'} (${wickPct}%)</span><kbd>Q</kbd>
+            </button>
+            <button class="hud-btn" id="bt-tea" ${battle.teaCount <= 0 ? 'disabled' : ''}>
+              ${ICONS.tea}<span>Tea (${battle.teaCount})</span><kbd>R</kbd>
+            </button>
+            ${
+              ready
+                ? `<button class="hud-btn release-btn" id="bt-release">${ICONS.bell(true)}<span>Release Spirit</span><kbd>E</kbd></button>`
+                : ''
+            }
+          </div>
+
+          <div class="astro-hint">
+            WASD Glide · SPACE Dash · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes
+          </div>
         </div>
       </div>
     `;
 
-    this.mainLayerEl.querySelector('#bt-strike')?.addEventListener('click', () => battle.startStrike());
-    this.mainLayerEl.querySelector('#bt-attune')?.addEventListener('click', () => {
-      if (ready) battle.triggerRelease();
-      else battle.openAttuneMenu();
-    });
-    this.mainLayerEl.querySelector('#bt-invoke')?.addEventListener('click', () => battle.triggerInvoke());
+    this.mainLayerEl.querySelector('#bt-shift')?.addEventListener('click', () => battle.toggleAurenShift());
     this.mainLayerEl.querySelector('#bt-tea')?.addEventListener('click', () => battle.useTea());
-    this.mainLayerEl.querySelector('#bt-back')?.addEventListener('click', () => battle.backToMenu());
-    this.mainLayerEl.querySelector('#bt-confirm-strike')?.addEventListener('click', () => battle.confirmStrike());
-
-    const avail = battle.getAvailableAttuneActions();
-    this.mainLayerEl.querySelectorAll('.attune-item[data-aidx]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const idx = Number((el as HTMLElement).dataset.aidx);
-        if (avail[idx]) battle.chooseAttune(avail[idx]);
-      });
-    });
+    this.mainLayerEl.querySelector('#bt-release')?.addEventListener('click', () => battle.triggerRelease());
   }
 
   public renderEnding(ending: EndingId, state: GameState, meta: MetaProgress): void {
@@ -435,9 +424,10 @@ export class UIManager {
       <div class="ending-screen ${info.dawnTheme ? 'dawn-theme' : ''}">
         <div class="ending-label">${this.esc(info.label)}</div>
         <h1 class="ending-title">${this.esc(info.title)}</h1>
+        <div class="title-ornament" style="margin-bottom:22px;"><span></span>${ICONS.lantern}<span></span></div>
         <p class="ending-poem">${this.esc(info.poem)}</p>
-        <div style="font-size:0.8rem;color:#a8b8d4;margin-bottom:24px;letter-spacing:0.08em;">
-          Memories Uncovered: ${state.loreUnlocked.length}/16 · Shards: ${state.shardsFound.length}/12 · Endings Seen: ${meta.endingsSeen.length}/4 · Journey: ~${mins} min
+        <div style="font-size:0.78rem;color:#9aa8c4;margin-bottom:26px;letter-spacing:0.1em;text-transform:uppercase;">
+          Memories: ${state.loreUnlocked.length}/16 · Shards: ${state.shardsFound.length}/12 · Endings: ${meta.endingsSeen.length}/4 · ${mins}m
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
           ${
@@ -464,17 +454,11 @@ export class UIManager {
       return;
     }
 
-    if (modal === 'journal' && state) {
-      this.renderJournalModal(state);
-    } else if (modal === 'map' && state) {
-      this.renderMapModal(state);
-    } else if (modal === 'settings') {
-      this.renderSettingsModal(meta.settings);
-    } else if (modal === 'pause' && state) {
-      this.renderPauseModal(state);
-    } else if (modal === 'slots') {
-      this.renderSlotsModal();
-    }
+    if (modal === 'journal' && state) this.renderJournalModal(state);
+    else if (modal === 'map' && state) this.renderMapModal(state);
+    else if (modal === 'settings') this.renderSettingsModal(meta.settings);
+    else if (modal === 'pause' && state) this.renderPauseModal(state);
+    else if (modal === 'slots') this.renderSlotsModal();
   }
 
   private renderJournalModal(state: GameState): void {
@@ -488,7 +472,7 @@ export class UIManager {
       <div class="modal-backdrop" id="modal-bg">
         <div class="modal-card">
           <div class="modal-header">
-            <div class="modal-title">CONSTELLATION OF MEMORIES (${state.loreUnlocked.length} / ${LORE_NODES.length})</div>
+            <div class="modal-title">${ICONS.constellation} CONSTELLATION OF MEMORIES (${state.loreUnlocked.length} / ${LORE_NODES.length})</div>
             <button class="modal-close" id="modal-close">Close [Esc]</button>
           </div>
           <div class="modal-body">
@@ -501,8 +485,8 @@ export class UIManager {
                       if (!target || n.id > cid) return '';
                       const both = state.loreUnlocked.includes(n.id) && state.loreUnlocked.includes(cid);
                       return `<line x1="${n.x}" y1="${n.y}" x2="${target.x}" y2="${target.y}" stroke="${
-                        both ? 'rgba(240,195,109,0.55)' : 'rgba(132,197,255,0.12)'
-                      }" stroke-width="${both ? 0.6 : 0.35}" />`;
+                        both ? 'rgba(236,192,110,0.55)' : 'rgba(110,176,237,0.14)'
+                      }" stroke-width="${both ? 0.65 : 0.35}" />`;
                     })
                   ).join('')}
                   ${LORE_NODES.map((n) => {
@@ -511,13 +495,13 @@ export class UIManager {
                     const fill = !isUn
                       ? '#25314d'
                       : n.category === 'secret'
-                      ? '#a78bfa'
+                      ? '#bfb5e6'
                       : n.category === 'auren'
-                      ? '#84c5ff'
-                      : '#f0c36d';
+                      ? '#6eb0ed'
+                      : '#ecc06e';
                     return `
                       <g class="star-node" data-lore="${n.id}" style="cursor:pointer;">
-                        ${isSel ? `<circle cx="${n.x}" cy="${n.y}" r="4.2" fill="none" stroke="#fff3c4" stroke-width="0.55" />` : ''}
+                        ${isSel ? `<circle cx="${n.x}" cy="${n.y}" r="4.2" fill="none" stroke="#fff0c4" stroke-width="0.55" />` : ''}
                         <circle cx="${n.x}" cy="${n.y}" r="${isUn ? 2.4 : 1.5}" fill="${fill}" />
                       </g>
                     `;
@@ -555,12 +539,12 @@ export class UIManager {
       <div class="modal-backdrop" id="modal-bg">
         <div class="modal-card" style="max-width:640px;">
           <div class="modal-header">
-            <div class="modal-title">MAP OF THE VALE OF STILL BELLS</div>
+            <div class="modal-title">${ICONS.compass} MAP OF THE VALE OF STILL BELLS</div>
             <button class="modal-close" id="modal-close">Close [Esc]</button>
           </div>
           <div class="modal-body">
-            <p style="font-family:var(--font-story);font-size:1.05rem;color:#c8d4ea;margin-bottom:14px;">
-              Current Location: <strong style="color:#f0c36d;">${this.esc(currentRoom?.name ?? '')}</strong>
+            <p style="font-family:var(--font-story);font-size:1.1rem;color:#d6e0f0;margin-bottom:14px;">
+              Current Location: <strong style="color:#ecc06e;">${this.esc(currentRoom?.name ?? '')}</strong>
             </p>
             ${REGION_ORDER.map((r) => {
               const isHere = currentRoom?.regionId === r.id;
@@ -569,17 +553,17 @@ export class UIManager {
                 (rm) => rm.regionId === r.id && state.visitedRooms.includes(rm.id)
               );
               return `
-                <div class="slot-card" style="${isHere ? 'border-color:#f0c36d;' : ''}">
+                <div class="slot-card" style="${isHere ? 'border-color:#ecc06e;' : ''}">
                   <div>
                     <div style="font-family:var(--font-display);font-size:0.95rem;color:${
-                      visitedInRegion ? '#f5efe0' : '#6f7c96'
+                      visitedInRegion ? '#f2e8d5' : '#6f7c96'
                     };">${visitedInRegion ? this.esc(r.name) : 'Uncharted Region'}</div>
-                    <div style="font-size:0.78rem;color:#9aa7bf;margin-top:3px;">
+                    <div style="font-size:0.78rem;color:#93a2bd;margin-top:3px;">
                       ${isHere ? '● You are here' : visitedInRegion ? 'Visited' : 'Follow the bells east & north'}
                     </div>
                   </div>
-                  <div style="font-size:0.8rem;color:${bellDone ? '#f0c36d' : '#7b89a3'};">
-                    ${r.bell > 0 ? (bellDone ? `✦ Bell ${r.bell} Rung` : `○ Bell ${r.bell} Silent`) : 'Sanctum'}
+                  <div style="font-size:0.8rem;color:${bellDone ? '#ecc06e' : '#7b89a3'};display:flex;align-items:center;gap:5px;">
+                    ${r.bell > 0 ? `${ICONS.bell(bellDone)}<span>${bellDone ? `Bell ${r.bell} Rung` : `Bell ${r.bell} Silent`}</span>` : 'Sanctum'}
                   </div>
                 </div>
               `;
@@ -620,7 +604,7 @@ export class UIManager {
               <div class="setting-row">
                 <div>
                   <div>Gentle Flame Mode</div>
-                  <div style="font-size:0.74rem;color:#9aa7bf;">Extra warmth &amp; calmer battle patterns for story focus</div>
+                  <div style="font-size:0.74rem;color:#93a2bd;">Extra warmth &amp; calmer Astrolabe patterns</div>
                 </div>
                 <input type="checkbox" id="set-gentle" ${settings.gentleFlame ? 'checked' : ''} />
               </div>
@@ -630,7 +614,7 @@ export class UIManager {
               </div>
               <div class="setting-row">
                 <span>On-Screen Touch Controls</span>
-                <select id="set-touch" style="background:#10172c;color:#eef1f7;border:1px solid #445373;padding:5px 8px;border-radius:4px;">
+                <select id="set-touch" style="background:#0c111f;color:#f2e8d5;border:1px solid #445373;padding:5px 8px;border-radius:2px;">
                   <option value="auto" ${settings.showTouchControls === 'auto' ? 'selected' : ''}>Auto (Touch Devices)</option>
                   <option value="always" ${settings.showTouchControls === 'always' ? 'selected' : ''}>Always On</option>
                   <option value="off" ${settings.showTouchControls === 'off' ? 'selected' : ''}>Off</option>
@@ -673,10 +657,10 @@ export class UIManager {
           </div>
           <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
             <button class="menu-btn" id="p-resume">Resume Journey</button>
-            <button class="menu-btn secondary" id="p-save">Save Progress Locally (Slot ${state.slotId})</button>
-            <button class="menu-btn secondary" id="p-journal">Constellation Journal [J]</button>
+            <button class="menu-btn secondary" id="p-save">Save Locally (Slot ${state.slotId})</button>
+            <button class="menu-btn secondary" id="p-journal">Constellation Journal</button>
             <button class="menu-btn secondary" id="p-settings">Audio &amp; Settings</button>
-            <button class="menu-btn secondary" id="p-title">Return to Title Screen</button>
+            <button class="menu-btn secondary" id="p-title">Return to Title</button>
           </div>
         </div>
       </div>
@@ -711,10 +695,10 @@ export class UIManager {
                   return `
                     <div class="slot-card">
                       <div>
-                        <div style="font-family:var(--font-display);color:#d7e0f2;">Slot ${slotId} — Empty</div>
+                        <div style="font-family:var(--font-display);color:#e4dccd;">Slot ${slotId} — Empty</div>
                         <div style="font-size:0.78rem;color:#8c99b3;">Begin a fresh journey</div>
                       </div>
-                      <button class="hud-pill" data-new="${slotId}">Start New</button>
+                      <button class="hud-btn" data-new="${slotId}">Start New</button>
                     </div>
                   `;
                 }
@@ -722,14 +706,14 @@ export class UIManager {
                 return `
                   <div class="slot-card">
                     <div>
-                      <div style="font-family:var(--font-display);color:#f0c36d;">Slot ${slotId} — ${this.esc(rm)}</div>
-                      <div style="font-size:0.78rem;color:#9aa7bf;">
+                      <div style="font-family:var(--font-display);color:#ecc06e;">Slot ${slotId} — ${this.esc(rm)}</div>
+                      <div style="font-size:0.78rem;color:#93a2bd;">
                         Bells: ${state.bellsRung.length}/5 · Lore: ${state.loreUnlocked.length}/16 · Shards: ${state.shardsFound.length}/12
                       </div>
                     </div>
                     <div style="display:flex;gap:6px;">
-                      <button class="hud-pill" data-load="${slotId}">Load</button>
-                      <button class="hud-pill" data-del="${slotId}" style="border-color:rgba(239,111,124,0.45);color:#f4a2ab;">Clear</button>
+                      <button class="hud-btn" data-load="${slotId}">Load</button>
+                      <button class="hud-btn" data-del="${slotId}" style="border-color:rgba(224,96,112,0.45);color:#f2a0ab;">Clear</button>
                     </div>
                   </div>
                 `;
