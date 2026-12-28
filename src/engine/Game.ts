@@ -43,8 +43,7 @@ export class Game {
   private teaPressed = false;
   private touchMove = { x: 0, y: 0 };
   private dpadPointerId: number | null = null;
-  private battlePointerId: number | null = null;
-  private battleTouchTarget: { x: number; y: number } | null = null;
+  private activeDpadEl: HTMLElement | null = null;
   private isTouchDevice = false;
   private titleSelectedIdx = 0;
   private titleSkyOverride: 'auto' | 'dawn' | 'dusk' = 'auto';
@@ -153,16 +152,16 @@ export class Game {
   private resetMovementInputs(): void {
     this.keys.clear();
     this.dpadPointerId = null;
-    this.battlePointerId = null;
-    this.battleTouchTarget = null;
+    this.activeDpadEl = null;
     this.touchMove.x = 0;
     this.touchMove.y = 0;
     this.dashPressed = false;
     this.confirmPressed = false;
     this.shiftPressed = false;
     this.teaPressed = false;
-    const knob = document.getElementById('touch-knob');
-    if (knob) knob.style.transform = 'translate(0px, 0px)';
+    document.querySelectorAll('.touch-knob').forEach((knob) => {
+      (knob as HTMLElement).style.transform = 'translate(0px, 0px)';
+    });
   }
 
   private bindInput(): void {
@@ -309,60 +308,57 @@ export class Game {
       this.keys.delete(e.code);
     });
 
-    // Touch D-pad & Astrolabe direct touch glide (pointerId-isolated so right-thumb Dash/Tea never cancels glide!)
-    this.canvas.addEventListener('pointerdown', (e) => {
-      if (this.mode === 'battle' && this.battle && this.battlePointerId === null) {
-        this.battlePointerId = e.pointerId;
-        this.battleTouchTarget = { x: e.clientX, y: e.clientY };
-        try {
-          this.canvas.setPointerCapture(e.pointerId);
-        } catch {
-          // ignore if unsupported
-        }
-      }
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (this.mode === 'battle' && this.battle && this.battlePointerId === e.pointerId) {
-        this.battleTouchTarget = { x: e.clientX, y: e.clientY };
-      }
-    });
-    // Persistent pointerId-tracked virtual D-pad (never interrupted by right-thumb taps or HUD updates!)
+    // Persistent pointerId-tracked virtual D-pad for BOTH exploration & fights!
     const updateDpadFromEvent = (e: PointerEvent) => {
-      const dpad = document.getElementById('touch-dpad');
-      if (!dpad) return;
+      const dpad = this.activeDpadEl;
+      if (!dpad || !dpad.isConnected) return;
       const rect = dpad.getBoundingClientRect();
+      if (rect.width <= 0) return;
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const dx = e.clientX - cx;
       const dy = e.clientY - cy;
-      const maxR = Math.max(28, rect.width * 0.34);
+      const maxR = Math.max(24, rect.width * 0.34);
       const dist = Math.hypot(dx, dy) || 1;
       const clamped = Math.min(maxR, dist);
       this.touchMove.x = dist > 4 ? (dx / dist) * (clamped / maxR) : 0;
       this.touchMove.y = dist > 4 ? (dy / dist) * (clamped / maxR) : 0;
-      const knob = document.getElementById('touch-knob');
+      const knob = dpad.querySelector('.touch-knob') as HTMLElement | null;
       if (knob) {
         knob.style.transform = `translate(${this.touchMove.x * maxR}px, ${this.touchMove.y * maxR}px)`;
       }
     };
 
     const resetDpad = () => {
+      const prevDpad = this.activeDpadEl;
       this.dpadPointerId = null;
+      this.activeDpadEl = null;
       this.touchMove.x = 0;
       this.touchMove.y = 0;
-      const knob = document.getElementById('touch-knob');
-      if (knob) knob.style.transform = 'translate(0px, 0px)';
+      if (prevDpad) {
+        const knob = prevDpad.querySelector('.touch-knob') as HTMLElement | null;
+        if (knob) knob.style.transform = 'translate(0px, 0px)';
+      }
+      document.querySelectorAll('.touch-knob').forEach((knob) => {
+        (knob as HTMLElement).style.transform = 'translate(0px, 0px)';
+      });
     };
 
     document.addEventListener('pointerdown', (e) => {
-      const dpad = (e.target as HTMLElement | null)?.closest('#touch-dpad');
+      const dpad = (e.target as HTMLElement | null)?.closest('.touch-dpad') as HTMLElement | null;
       if (dpad && this.dpadPointerId === null) {
         this.dpadPointerId = e.pointerId;
+        this.activeDpadEl = dpad;
+        try {
+          dpad.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if unsupported
+        }
         updateDpadFromEvent(e);
       }
     });
 
-    document.addEventListener(
+    window.addEventListener(
       'pointermove',
       (e) => {
         if (this.dpadPointerId !== null && e.pointerId === this.dpadPointerId) {
@@ -376,19 +372,11 @@ export class Game {
       if (this.dpadPointerId !== null && e.pointerId === this.dpadPointerId) {
         resetDpad();
       }
-      if (this.battlePointerId !== null && e.pointerId === this.battlePointerId) {
-        this.battlePointerId = null;
-        this.battleTouchTarget = null;
-      }
     });
 
     window.addEventListener('pointercancel', (e) => {
       if (this.dpadPointerId !== null && e.pointerId === this.dpadPointerId) {
         resetDpad();
-      }
-      if (this.battlePointerId !== null && e.pointerId === this.battlePointerId) {
-        this.battlePointerId = null;
-        this.battleTouchTarget = null;
       }
     });
   }
@@ -933,6 +921,7 @@ export class Game {
   }
 
   private onBattleComplete(battleId: string, res: BattleResult): void {
+    this.resetMovementInputs();
     if (!this.state) return;
     const def = BATTLES[battleId];
     const room = ROOMS[this.state.roomId];
@@ -1175,7 +1164,7 @@ export class Game {
           confirmPressed: this.confirmPressed,
           shiftPressed: this.shiftPressed,
           teaPressed: this.teaPressed,
-          touchTarget: this.battleTouchTarget,
+          touchTarget: null,
         });
       }
       this.dashPressed = false;

@@ -633,6 +633,7 @@ export class UIManager {
   public renderBattleHud(battle: BattleEngine, isTouch = false): void {
     this.setTouchControlsVisible(false);
     this.updateInteractPrompt(null, isTouch);
+    const touchChanged = this.isTouchCached !== isTouch;
     this.isTouchCached = isTouch;
     const hpPct = Math.max(0, Math.round((battle.bossHp / battle.def.maxHp) * 100));
     const soothePct = Math.max(0, Math.min(100, Math.round((battle.soothe / battle.def.sootheTarget) * 100)));
@@ -640,7 +641,7 @@ export class UIManager {
     const wickPct = Math.max(0, Math.round(battle.aurenEnergy));
     const ready = battle.isSootheReady();
 
-    if (!this.battleHudBuilt || !this.mainLayerEl.querySelector('.battle-overlay')) {
+    if (!this.battleHudBuilt || touchChanged || !this.mainLayerEl.querySelector('.battle-overlay')) {
       this.battleHudBuilt = true;
       this.mainLayerEl.innerHTML = `
         <div class="battle-overlay">
@@ -661,30 +662,49 @@ export class UIManager {
             <div class="astrolabe-whisper" id="bt-whisper">${this.esc(battle.narration)}</div>
           </div>
 
-          <div class="astrolabe-footer">
+          <div class="astrolabe-footer ${isTouch ? 'touch-deck' : ''}">
             <div class="astro-gauge">
               <span class="crest-label">Warmth</span>
               <div class="crest-vessel" style="width:104px;"><div class="crest-vessel-fill" id="bt-p-fill" style="width:${pPct}%"></div></div>
               <span class="crest-num" id="bt-p-num">${battle.playerHp}</span>
             </div>
 
-            <div class="astro-controls">
-              <button class="hud-btn" id="bt-shift" ${battle.def.isFinale ? 'style="opacity:0.45;"' : ''}>
-                ${ICONS.flame}<span id="bt-shift-lbl"></span>${isTouch ? '' : '<kbd>Q</kbd>'}
-              </button>
-              <button class="hud-btn" id="bt-tea">
-                ${ICONS.tea}<span id="bt-tea-lbl"></span>${isTouch ? '' : '<kbd>R</kbd>'}
-              </button>
-              ${isTouch ? `<button class="hud-btn" id="bt-dash"><span>Dash</span></button>` : ''}
-              <button class="hud-btn release-btn" id="bt-release" style="display:none;">
-                ${ICONS.bell(true)}<span>Release Spirit</span>${isTouch ? '' : '<kbd>E</kbd>'}
-              </button>
-            </div>
+            ${
+              isTouch
+                ? `<div class="astro-touch-deck">
+                    <div class="touch-dpad battle-dpad" id="battle-dpad" aria-label="Movement Joystick">
+                      <div class="touch-knob" id="battle-knob"></div>
+                    </div>
+                    <div class="astro-controls astro-touch-btns">
+                      <button class="hud-btn" id="bt-shift" ${battle.def.isFinale ? 'style="opacity:0.45;"' : ''}>
+                        ${ICONS.flame}<span id="bt-shift-lbl"></span>
+                      </button>
+                      <button class="hud-btn" id="bt-tea">
+                        ${ICONS.tea}<span id="bt-tea-lbl"></span>
+                      </button>
+                      <button class="hud-btn dash-btn" id="bt-dash"><span>Dash</span></button>
+                      <button class="hud-btn release-btn" id="bt-release" style="display:none;">
+                        ${ICONS.bell(true)}<span>Release</span>
+                      </button>
+                    </div>
+                  </div>`
+                : `<div class="astro-controls">
+                    <button class="hud-btn" id="bt-shift" ${battle.def.isFinale ? 'style="opacity:0.45;"' : ''}>
+                      ${ICONS.flame}<span id="bt-shift-lbl"></span><kbd>Q</kbd>
+                    </button>
+                    <button class="hud-btn" id="bt-tea">
+                      ${ICONS.tea}<span id="bt-tea-lbl"></span><kbd>R</kbd>
+                    </button>
+                    <button class="hud-btn release-btn" id="bt-release" style="display:none;">
+                      ${ICONS.bell(true)}<span>Release Spirit</span><kbd>E</kbd>
+                    </button>
+                  </div>`
+            }
 
             <div class="astro-hint">
               ${
                 isTouch
-                  ? 'Drag inside the ring to glide · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
+                  ? 'Joystick to Glide · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
                   : 'WASD Glide · SPACE Dash · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
               }
             </div>
@@ -692,11 +712,25 @@ export class UIManager {
         </div>
       `;
 
+      const bindInstantTap = (selector: string, fn: () => void) => {
+        const el = this.mainLayerEl.querySelector(selector);
+        if (!el) return;
+        let tappedAt = 0;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          tappedAt = performance.now();
+          fn();
+        });
+        el.addEventListener('click', () => {
+          if (performance.now() - tappedAt > 400) fn();
+        });
+      };
+
       this.mainLayerEl.querySelector('#bt-pause')?.addEventListener('click', () => this.hooks.onPauseBattle());
-      this.mainLayerEl.querySelector('#bt-shift')?.addEventListener('click', () => battle.toggleAurenShift());
-      this.mainLayerEl.querySelector('#bt-tea')?.addEventListener('click', () => battle.useTea());
-      this.mainLayerEl.querySelector('#bt-dash')?.addEventListener('click', () => this.hooks.onBattleDash());
-      this.mainLayerEl.querySelector('#bt-release')?.addEventListener('click', () => battle.triggerRelease());
+      bindInstantTap('#bt-shift', () => battle.toggleAurenShift());
+      bindInstantTap('#bt-tea', () => battle.useTea());
+      bindInstantTap('#bt-dash', () => this.hooks.onBattleDash());
+      bindInstantTap('#bt-release', () => battle.triggerRelease());
     }
 
     // Fast, zero-flicker in-place DOM updates!
@@ -1427,11 +1461,10 @@ export class UIManager {
   private renderControlsModal(isTouch: boolean): void {
     const controls = isTouch
       ? [
-          ['Virtual Joystick', 'Walk across the Vale'],
+          ['Virtual Joystick', 'Walk across the Vale and glide inside duels'],
           ['Act Button', 'Speak, inspect, and interact'],
           ['Soul Button', 'Toggle Soul Sight to reveal hidden paths and murals'],
-          ['Drag in Ring', 'Glide inside the Bell-Astrolabe during duels'],
-          ['Dash / Shift / Tea', 'Tap bottom buttons during duels to evade, borrow protection, or heal'],
+          ['Dash / Shift / Tea', 'Tap right-hand duel buttons to evade, borrow protection, or heal'],
           ['Pause Icon', 'Pause exploration or duels and adjust Gentle Flame anytime'],
         ]
       : [
@@ -1504,7 +1537,7 @@ export class UIManager {
                 <div class="guide-badge">Auren Shift &amp; Dash</div>
                 <p>${
                   isTouch
-                    ? 'Drag anywhere inside the ring to glide. Tap Dash to slip through hazards, Auren Shift to borrow golden protection, or Tea to restore Warmth.'
+                    ? 'Use the left joystick to glide smoothly around the ring just like walking. Tap Dash to slip through hazards, Shift to borrow golden protection, or Tea to restore Warmth.'
                     : 'Glide with WASD or Arrows, press Space to Dash through hazards, Q for Auren Shift, R for Chamomile Tea, and Esc to Pause anytime.'
                 }</p>
               </div>

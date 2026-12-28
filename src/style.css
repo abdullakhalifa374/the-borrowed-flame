@@ -1080,6 +1080,74 @@ html, body {
   flex-wrap: wrap;
 }
 
+.astrolabe-footer.touch-deck {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.astrolabe-footer.touch-deck .astro-gauge {
+  width: 100%;
+  justify-content: center;
+}
+
+.astro-touch-deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.astrolabe-footer.touch-deck .battle-dpad {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+}
+
+.astrolabe-footer.touch-deck .battle-dpad .touch-knob {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+}
+
+.astrolabe-footer.touch-deck .astro-touch-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  flex: 1;
+  max-width: 240px;
+}
+
+.astro-touch-btns .hud-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 8px;
+  touch-action: none;
+}
+
+.hud-btn.dash-btn {
+  border-color: rgba(236, 192, 110, 0.72);
+  background: rgba(28, 36, 56, 0.96);
+  color: var(--brass-hi);
+  font-weight: 600;
+}
+
+.astro-touch-btns .dash-btn {
+  grid-column: span 2;
+}
+
+.astro-touch-btns .release-btn {
+  grid-column: span 2;
+}
+
 .astro-hint {
   width: 100%;
   text-align: center;
@@ -1894,6 +1962,37 @@ body.is-touch .setting-row input[type="checkbox"] {
     bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     right: calc(14px + env(safe-area-inset-right, 0px));
   }
+  .astrolabe-footer.touch-deck {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 7px 10px;
+    gap: 7px;
+  }
+  .astrolabe-footer.touch-deck .astro-touch-deck {
+    gap: 10px;
+  }
+  .astrolabe-footer.touch-deck .battle-dpad {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    width: 88px;
+    height: 88px;
+  }
+  .astrolabe-footer.touch-deck .battle-dpad .touch-knob {
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+  }
+  .astrolabe-footer.touch-deck .astro-touch-btns {
+    gap: 6px;
+  }
+  .astrolabe-footer.touch-deck .astro-touch-btns .hud-btn {
+    min-height: 44px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
   .interact-prompt.touch-pos {
     bottom: calc(138px + env(safe-area-inset-bottom, 0px));
   }
@@ -1959,6 +2058,43 @@ body.is-touch .setting-row input[type="checkbox"] {
   .astrolabe-footer {
     padding: 6px 10px;
     gap: 6px;
+  }
+  .astrolabe-footer.touch-deck {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    padding: 6px 10px;
+    gap: 10px;
+  }
+  .astrolabe-footer.touch-deck .astro-gauge {
+    width: auto;
+    flex-direction: column;
+    gap: 4px;
+    order: 2;
+  }
+  .astrolabe-footer.touch-deck .astro-touch-deck {
+    display: contents;
+  }
+  .astrolabe-footer.touch-deck .battle-dpad {
+    order: 1;
+    width: 82px;
+    height: 82px;
+  }
+  .astrolabe-footer.touch-deck .battle-dpad .touch-knob {
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+  }
+  .astrolabe-footer.touch-deck .astro-touch-btns {
+    order: 3;
+    max-width: 220px;
+    gap: 5px;
+  }
+  .astrolabe-footer.touch-deck .astro-touch-btns .hud-btn {
+    min-height: 38px;
+    padding: 4px 8px;
+    font-size: 0.7rem;
   }
   .interact-prompt.touch-pos {
     bottom: calc(26px + env(safe-area-inset-bottom, 0px));
