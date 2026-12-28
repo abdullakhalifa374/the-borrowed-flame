@@ -54,4 +54,55 @@ export const ICONS = {
   diamond: `<svg viewBox="0 0 12 12" width="9" height="9" fill="currentColor"><polygon points="6,1 11,6 6,11 1,6"/></svg>`,
 
   chevronDown: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>`,
+
+  soundOn: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="11 5 6 9 3 9 3 15 6 15 11 19 11 5"/>
+    <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+    <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+  </svg>`,
+
+  soundOff: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="11 5 6 9 3 9 3 15 6 15 11 19 11 5"/>
+    <path d="m16 9 5 6M21 9l-5 6"/>
+  </svg>`,
+
+  music: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18V5l11-2v13"/>
+    <circle cx="6.5" cy="18" r="2.5"/>
+    <circle cx="17.5" cy="16" r="2.5"/>
+  </svg>`,
+
+  book: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/>
+    <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v17h5.5A2.5 2.5 0 0 1 20 21.5V5.5Z"/>
+  </svg>`,
+
+  sun: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+  </svg>`,
+
+  moon: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z"/>
+  </svg>`,
+
+  pause: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <path d="M8.5 5.5v13M15.5 5.5v13"/>
+  </svg>`,
+
+  download: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/>
+  </svg>`,
+
+  upload: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 15V4m0 0-4 4m4-4 4 4M4 19h16"/>
+  </svg>`,
+
+  play: `<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><polygon points="4,2.5 13.5,8 4,13.5"/></svg>`,
+
+  help: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2-2.5 3.6"/>
+    <circle cx="12" cy="17.2" r="0.8" fill="currentColor" stroke="none"/>
+  </svg>`,
 };

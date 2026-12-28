@@ -4,14 +4,13 @@ import { DIALOGUES } from '../data/dialogues';
 import { getLoreNode, SHARD_MEMORIES } from '../data/lore';
 import { ROOMS } from '../data/world';
 import { createFreshGameState, SaveManager } from '../storage/SaveManager';
-import { DialogueChoice, DialogueLine, EndingId, GameState, MetaProgress, Rect, RoomDef, SettingsState } from '../types';
-import { UIManager } from '../ui/UIManager';
+import { DialogueChoice, DialogueLine, EndingId, GameState, MetaProgress, MusicThemeId, Rect, RoomDef, SettingsState } from '../types';
+import { ModalKind, UIManager } from '../ui/UIManager';
 import { BattleEngine, BattleResult } from './BattleEngine';
 import { PROLOGUE_SLIDES, PrologueRenderer } from './PrologueScene';
 import { WorldRenderer } from './WorldRenderer';
 
 type Mode = 'title' | 'prologue' | 'explore' | 'dialogue' | 'battle' | 'ending';
-type ModalKind = 'journal' | 'map' | 'settings' | 'pause' | 'slots' | null;
 
 interface InteractTarget {
   x: number;
@@ -47,6 +46,10 @@ export class Game {
   private battlePointerId: number | null = null;
   private battleTouchTarget: { x: number; y: number } | null = null;
   private isTouchDevice = false;
+  private titleSelectedIdx = 0;
+  private titleSkyOverride: 'auto' | 'dawn' | 'dusk' = 'auto';
+  private savedMasterVol = 0.85;
+  private activeMusicTheme: MusicThemeId = 'title';
 
   // Camera & Shake
   private camera = { x: 0, y: 0, shakeX: 0, shakeY: 0, shakeTimer: 0, shakeMag: 0 };
@@ -96,10 +99,19 @@ export class Game {
       onSkipPrologue: () => this.finishPrologue(),
       onUnlockAudio: () => {
         this.audio.unlock();
-        if (this.mode === 'title') this.ui.renderTitle(this.meta, this.audio.isUnlocked(), this.shouldShowTouch());
+        if (this.mode === 'title') this.renderTitleView();
       },
       onBattleDash: () => {
         this.dashPressed = true;
+      },
+      onToggleMute: () => this.toggleMute(),
+      onToggleTitleSky: () => this.toggleTitleSky(),
+      onPlayMusicBoxTrack: (theme) => this.playMusicBoxTrack(theme),
+      onExportSave: () => this.exportSaveBackup(),
+      onImportSave: (raw) => this.importSaveBackup(raw),
+      onDismissBattleGuide: () => this.dismissBattleGuide(),
+      onPauseBattle: () => {
+        if (this.mode === 'battle' && !this.activeModal) this.setModal('pause');
       },
     });
 
@@ -141,8 +153,37 @@ export class Game {
       this.keys.add(code);
 
       if (this.activeModal) {
+        if (this.activeModal === 'battle_guide') {
+          if (code === 'Space' || code === 'Enter' || code === 'KeyE' || code === 'Escape') {
+            this.dismissBattleGuide();
+          }
+          return;
+        }
         if (code === 'Escape' || (code === 'KeyJ' && this.activeModal === 'journal') || (code === 'KeyM' && this.activeModal === 'map')) {
           this.setModal(null);
+        }
+        return;
+      }
+
+      if (this.mode === 'title') {
+        const btns = this.ui.getTitleMenuButtons();
+        if (btns.length > 0) {
+          if (code === 'ArrowUp' || code === 'KeyW') {
+            this.titleSelectedIdx = (this.titleSelectedIdx - 1 + btns.length) % btns.length;
+            this.audio.playSfx('ui_hover');
+            this.ui.updateTitleSelection(this.titleSelectedIdx);
+            return;
+          }
+          if (code === 'ArrowDown' || code === 'KeyS') {
+            this.titleSelectedIdx = (this.titleSelectedIdx + 1) % btns.length;
+            this.audio.playSfx('ui_hover');
+            this.ui.updateTitleSelection(this.titleSelectedIdx);
+            return;
+          }
+          if (code === 'Enter' || code === 'Space' || code === 'KeyE') {
+            btns[this.titleSelectedIdx]?.click();
+            return;
+          }
         }
         return;
       }
@@ -188,6 +229,10 @@ export class Game {
       }
 
       if (this.mode === 'battle' && this.battle) {
+        if (code === 'Escape') {
+          this.setModal('pause');
+          return;
+        }
         if (code === 'Space') {
           this.dashPressed = true;
         }
@@ -206,7 +251,7 @@ export class Game {
       if (this.mode === 'explore') {
         if (code === 'KeyE' || code === 'Enter' || code === 'Space' || code === 'KeyZ') {
           this.triggerInteract();
-        } else if (code === 'KeyQ' || code === 'ShiftLeft' || code === 'KeyX') {
+        } else if (code === 'KeyQ' || code === 'KeyX') {
           this.toggleSoulSight();
         } else if (code === 'KeyT') {
           this.talkToAuren();
@@ -307,16 +352,124 @@ export class Game {
     document.body.classList.toggle('is-touch', this.shouldShowTouch());
   }
 
+  private isDawnUnlocked(): boolean {
+    return this.meta.endingsSeen.includes('dawn') || this.meta.endingsSeen.includes('echo');
+  }
+
+  private isTitleDawnSky(): boolean {
+    if (!this.isDawnUnlocked()) return false;
+    return this.titleSkyOverride !== 'dusk';
+  }
+
+  private setMusicTheme(theme: MusicThemeId): void {
+    this.activeMusicTheme = theme;
+    this.audio.setTheme(theme);
+  }
+
+  private renderTitleView(): void {
+    this.ui.renderTitle(this.meta, {
+      isTouch: this.shouldShowTouch(),
+      isMuted: this.meta.settings.masterVolume <= 0.001,
+      isDawnSky: this.isTitleDawnSky(),
+      canToggleSky: this.isDawnUnlocked(),
+      selectedIdx: this.titleSelectedIdx,
+    });
+  }
+
+  private toggleMute(): void {
+    this.audio.unlock();
+    const cur = this.meta.settings.masterVolume;
+    if (cur > 0.001) {
+      this.savedMasterVol = cur;
+      this.updateSettings({ ...this.meta.settings, masterVolume: 0 });
+    } else {
+      this.updateSettings({ ...this.meta.settings, masterVolume: this.savedMasterVol > 0.05 ? this.savedMasterVol : 0.85 });
+    }
+    if (this.mode === 'title') this.renderTitleView();
+  }
+
+  private toggleTitleSky(): void {
+    if (!this.isDawnUnlocked()) return;
+    this.titleSkyOverride = this.isTitleDawnSky() ? 'dusk' : 'dawn';
+    this.audio.setAmbience(this.isTitleDawnSky() ? 'wind' : 'ocean');
+    this.audio.playSfx('ui_hover');
+    if (this.mode === 'title') this.renderTitleView();
+  }
+
+  private playMusicBoxTrack(theme: MusicThemeId): void {
+    this.audio.unlock();
+    this.setMusicTheme(theme);
+    this.audio.playSfx('ui_hover');
+    if (this.activeModal === 'memories') {
+      this.ui.renderModal('memories', this.state, this.meta, {
+        isTouch: this.shouldShowTouch(),
+        inBattle: this.mode === 'battle',
+        activeMusicTheme: this.activeMusicTheme,
+      });
+    }
+  }
+
+  private exportSaveBackup(): void {
+    const json = SaveManager.exportAllJSON();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'borrowed-flame-save.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    this.audio.playSfx('ui_select');
+    this.ui.showToast('Backup Exported', 'Saved borrowed-flame-save.json locally.');
+  }
+
+  private importSaveBackup(raw: string): void {
+    const res = SaveManager.importAllJSON(raw);
+    if (!res.ok) {
+      this.audio.playSfx('puzzle_fail');
+      this.ui.showToast('Import Failed', res.error ?? 'Could not restore backup file.');
+      return;
+    }
+    this.meta = SaveManager.loadMeta();
+    this.audio.updateSettings(this.meta.settings);
+    this.syncTouchClass();
+    this.audio.playSfx('puzzle_ok');
+    this.ui.showToast(
+      'Backup Restored',
+      res.importedSlots > 0
+        ? `Restored ${res.importedSlots} local save slot${res.importedSlots > 1 ? 's' : ''} and endings.`
+        : 'Restored settings and ending progress.'
+    );
+    if (this.mode === 'title') this.renderTitleView();
+    if (this.activeModal) {
+      this.ui.renderModal(this.activeModal, this.state, this.meta, {
+        isTouch: this.shouldShowTouch(),
+        inBattle: this.mode === 'battle',
+        activeMusicTheme: this.activeMusicTheme,
+      });
+    }
+  }
+
+  private dismissBattleGuide(): void {
+    if (this.state) {
+      this.state.flags['seen_battle_guide'] = true;
+      SaveManager.saveSlot(this.state);
+    }
+    this.setModal(null);
+  }
+
   private enterTitle(): void {
     this.mode = 'title';
     this.activeModal = null;
     this.battle = null;
     this.soulSight = false;
+    this.titleSelectedIdx = 0;
     this.syncTouchClass();
-    this.audio.setTheme('title');
-    this.audio.setAmbience('ocean');
+    this.setMusicTheme('title');
+    this.audio.setAmbience(this.isTitleDawnSky() ? 'wind' : 'ocean');
     this.ui.renderModal(null, null, this.meta);
-    this.ui.renderTitle(this.meta, this.audio.isUnlocked(), this.shouldShowTouch());
+    this.renderTitleView();
   }
 
   private syncMetaFlags(state: GameState): void {
@@ -338,7 +491,7 @@ export class Game {
     this.mode = 'prologue';
     this.prologueIndex = 0;
     this.audio.unlock();
-    this.audio.setTheme('prologue');
+    this.setMusicTheme('prologue');
     this.audio.setAmbience('ocean');
     this.ui.renderPrologue(this.prologueIndex, PROLOGUE_SLIDES.length, PROLOGUE_SLIDES[0], this.shouldShowTouch());
   }
@@ -404,7 +557,7 @@ export class Game {
       this.mode = 'explore';
       this.battle = null;
       this.renderer.snapCompanion(x, y);
-      this.audio.setTheme(this.state.epilogueMode ? 'dawn' : room.music);
+      this.setMusicTheme(this.state.epilogueMode ? 'dawn' : room.music);
       this.audio.setAmbience(this.state.epilogueMode ? 'wind' : room.ambience);
 
       this.refreshExploreHud();
@@ -464,9 +617,32 @@ export class Game {
   }
 
   private setModal(modal: ModalKind): void {
+    if (modal !== null) {
+      this.battlePointerId = null;
+      this.battleTouchTarget = null;
+      this.dpadPointerId = null;
+      this.touchMove.x = 0;
+      this.touchMove.y = 0;
+      const knob = document.getElementById('touch-knob');
+      if (knob) knob.style.transform = 'translate(0px, 0px)';
+    }
+    if (modal === null && this.mode === 'battle' && (this.activeModal === 'settings' || this.activeModal === 'controls')) {
+      this.activeModal = 'pause';
+      this.audio.playSfx('ui_hover');
+      this.ui.renderModal('pause', this.state, this.meta, {
+        isTouch: this.shouldShowTouch(),
+        inBattle: true,
+        activeMusicTheme: this.activeMusicTheme,
+      });
+      return;
+    }
     this.activeModal = modal;
     this.audio.playSfx(modal ? 'ui_select' : 'ui_hover');
-    this.ui.renderModal(modal, this.state, this.meta);
+    this.ui.renderModal(modal, this.state, this.meta, {
+      isTouch: this.shouldShowTouch(),
+      inBattle: this.mode === 'battle',
+      activeMusicTheme: this.activeMusicTheme,
+    });
   }
 
   private updateSettings(s: SettingsState): void {
@@ -478,8 +654,12 @@ export class Game {
       this.state.maxHp = s.gentleFlame ? 150 : 100;
       this.state.hp = Math.min(this.state.maxHp, this.state.hp);
       if (this.mode === 'explore') this.refreshExploreHud();
-    } else if (this.mode === 'title') {
-      this.ui.renderTitle(this.meta, this.audio.isUnlocked(), this.shouldShowTouch());
+    }
+    if (this.battle) {
+      this.battle.updateSettings(s);
+    }
+    if (this.mode === 'title') {
+      this.renderTitleView();
     }
   }
 
@@ -557,6 +737,7 @@ export class Game {
       this.renderer.triggerBellWave(this.state.playerX, this.state.playerY);
       this.triggerShake(6, 0.7);
       this.ui.triggerFlash('gold');
+      this.ui.pulseHudChip('bell');
       this.ui.showToast('Bell Awakened', `Bell ${line.ringBell} of 5 now resonates across the Vale.`);
       this.saveNow(false);
     }
@@ -581,6 +762,7 @@ export class Game {
     const node = getLoreNode(loreId);
     if (node) {
       this.audio.playSfx('shard');
+      this.ui.pulseHudChip('lore');
       this.ui.showToast('Constellation Star Lit', node.title);
     }
   }
@@ -678,6 +860,7 @@ export class Game {
     if (!def) return;
 
     this.mode = 'battle';
+    this.activeMusicTheme = def.music;
     this.battle = new BattleEngine(
       def,
       this.state,
@@ -689,6 +872,9 @@ export class Game {
       (result) => this.onBattleComplete(def.id, result)
     );
     this.ui.renderBattleHud(this.battle, this.shouldShowTouch());
+    if (!this.state.flags['seen_battle_guide']) {
+      this.setModal('battle_guide');
+    }
   }
 
   private onBattleComplete(battleId: string, res: BattleResult): void {
@@ -702,7 +888,7 @@ export class Game {
       this.state.teaCount = Math.max(this.state.teaCount, 2);
       this.battle = null;
       this.mode = 'explore';
-      if (room) this.audio.setTheme(room.music);
+      if (room) this.setMusicTheme(room.music);
       this.refreshExploreHud();
       this.ui.showToast('Auren Caught You', 'Warmth restored. Take a breath and face them again when ready.');
       return;
@@ -729,7 +915,7 @@ export class Game {
 
     this.battle = null;
     this.mode = 'explore';
-    if (room) this.audio.setTheme(def.isFinale ? 'finale_3' : room.music);
+    if (room) this.setMusicTheme(def.isFinale ? 'finale_3' : room.music);
     this.saveNow(false);
 
     const postDialogue = res.outcome === 'soothed' ? def.onSootheDialogue : def.onShatterDialogue;
@@ -751,10 +937,10 @@ export class Game {
     SaveManager.saveSlot(this.state);
 
     if (ending === 'dawn' || ending === 'echo') {
-      this.audio.setTheme('dawn');
+      this.setMusicTheme('dawn');
       this.audio.setAmbience('wind');
     } else {
-      this.audio.setTheme('title');
+      this.setMusicTheme('title');
       this.audio.setAmbience('ocean');
     }
 
@@ -802,6 +988,7 @@ export class Game {
     this.state.shardsFound.push(shardId);
     this.state.hp = Math.min(this.state.maxHp, this.state.hp + 15);
     this.audio.playSfx('shard');
+    this.ui.pulseHudChip('shard');
     const mem = SHARD_MEMORIES[shardId];
     this.ui.showToast(
       mem ? `${mem.title} (${this.state.shardsFound.length}/12)` : `Memory Shard (${this.state.shardsFound.length}/12)`,
@@ -826,7 +1013,11 @@ export class Game {
     const h = window.innerHeight;
 
     if (this.mode === 'title') {
-      this.renderer.renderTitleScene(this.ctx, w, h, dt);
+      if (this.isTitleDawnSky()) {
+        this.renderer.renderEndingDawnScene(this.ctx, w, h, dt);
+      } else {
+        this.renderer.renderTitleScene(this.ctx, w, h, dt);
+      }
     } else if (this.mode === 'ending') {
       const isDawn = this.state?.activeEnding === 'dawn' || this.state?.activeEnding === 'echo';
       const dawnFn = (this.renderer as unknown as { renderEndingDawnScene?: (c: CanvasRenderingContext2D, ww: number, hh: number, d: number) => void }).renderEndingDawnScene;
@@ -838,16 +1029,18 @@ export class Game {
     } else if (this.mode === 'prologue') {
       this.prologueRenderer.render(this.ctx, w, h, dt, this.prologueIndex);
     } else if (this.mode === 'battle' && this.battle) {
-      const { mx, my } = this.readMovementVector();
-      this.battle.update(dt, w, h, {
-        mx,
-        my,
-        dashPressed: this.dashPressed,
-        confirmPressed: this.confirmPressed,
-        shiftPressed: this.shiftPressed,
-        teaPressed: this.teaPressed,
-        touchTarget: this.battleTouchTarget,
-      });
+      if (!this.activeModal) {
+        const { mx, my } = this.readMovementVector();
+        this.battle.update(dt, w, h, {
+          mx,
+          my,
+          dashPressed: this.dashPressed,
+          confirmPressed: this.confirmPressed,
+          shiftPressed: this.shiftPressed,
+          teaPressed: this.teaPressed,
+          touchTarget: this.battleTouchTarget,
+        });
+      }
       this.dashPressed = false;
       this.confirmPressed = false;
       this.shiftPressed = false;
@@ -917,7 +1110,8 @@ export class Game {
         this.state.playerDir = my < 0 ? 'up' : 'down';
       }
 
-      const speed = 210;
+      const brisk = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      const speed = brisk ? 284 : 210;
       const nx = this.state.playerX + mx * speed * dt;
       const ny = this.state.playerY + my * speed * dt;
 
@@ -929,7 +1123,7 @@ export class Game {
       }
 
       this.stepAccum += dt;
-      if (this.stepAccum > 0.32) {
+      if (this.stepAccum > (brisk ? 0.24 : 0.32)) {
         this.stepAccum = 0;
         const surface =
           room.floorTheme === 'cathedral_water' || room.floorTheme === 'quiet_sea'

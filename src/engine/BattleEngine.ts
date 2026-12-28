@@ -267,6 +267,18 @@ export class BattleEngine {
     return Math.max(0, Math.min(1, 1 - Math.max(0, this.player.dashCd) / 0.62));
   }
 
+  public updateSettings(s: SettingsState): void {
+    const prevMax = this.playerMaxHp;
+    const nextMax = s.gentleFlame ? Math.max(150, this.gameState.maxHp) : Math.min(100, this.gameState.maxHp);
+    this.settings = s;
+    if (nextMax !== prevMax && prevMax > 0) {
+      const ratio = this.playerHp / prevMax;
+      this.playerMaxHp = nextMax;
+      this.playerHp = Math.max(1, Math.min(nextMax, Math.round(ratio * nextMax)));
+    }
+    this.onUiUpdate();
+  }
+
   public toggleAurenShift(): void {
     if (this.resolving) return;
     if (this.def.isFinale) {

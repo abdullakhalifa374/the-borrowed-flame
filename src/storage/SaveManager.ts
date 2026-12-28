@@ -146,4 +146,66 @@ export class SaveManager {
       2
     );
   }
+
+  static importAllJSON(raw: string): { ok: boolean; importedSlots: number; error?: string } {
+    try {
+      const parsed = JSON.parse(raw) as {
+        meta?: Partial<MetaProgress>;
+        slots?: Array<{ slotId?: number; state?: GameState | null }>;
+      };
+      if (!parsed || typeof parsed !== 'object') {
+        return { ok: false, importedSlots: 0, error: 'Backup file is empty or unreadable.' };
+      }
+
+      const validEndings = new Set<EndingId>(['dawn', 'amber', 'iron', 'echo']);
+      let importedMeta = false;
+      if (parsed.meta && typeof parsed.meta === 'object') {
+        const cleanEndings = Array.isArray(parsed.meta.endingsSeen)
+          ? parsed.meta.endingsSeen.filter((e): e is EndingId => typeof e === 'string' && validEndings.has(e as EndingId))
+          : [];
+        const cleanMeta: MetaProgress = {
+          endingsSeen: Array.from(new Set(cleanEndings)),
+          totalPlayTimeSeconds:
+            typeof parsed.meta.totalPlayTimeSeconds === 'number' && Number.isFinite(parsed.meta.totalPlayTimeSeconds)
+              ? Math.max(0, parsed.meta.totalPlayTimeSeconds)
+              : 0,
+          completedRuns:
+            typeof parsed.meta.completedRuns === 'number' && Number.isFinite(parsed.meta.completedRuns)
+              ? Math.max(0, Math.floor(parsed.meta.completedRuns))
+              : 0,
+          secretCryptUnlockedEver: !!parsed.meta.secretCryptUnlockedEver,
+          settings: { ...DEFAULT_SETTINGS, ...(parsed.meta.settings ?? {}) },
+        };
+        this.saveMeta(cleanMeta);
+        importedMeta = true;
+      }
+
+      let importedSlots = 0;
+      if (Array.isArray(parsed.slots)) {
+        for (const entry of parsed.slots) {
+          if (!entry || typeof entry.slotId !== 'number' || entry.slotId < 1 || entry.slotId > 3) continue;
+          if (!entry.state) {
+            this.deleteSlot(entry.slotId);
+            continue;
+          }
+          const st = entry.state;
+          if (typeof st.roomId === 'string' && typeof st.playerX === 'number' && typeof st.playerY === 'number') {
+            this.saveSlot({
+              ...createFreshGameState(entry.slotId),
+              ...st,
+              slotId: entry.slotId,
+            });
+            importedSlots += 1;
+          }
+        }
+      }
+
+      if (!importedMeta && importedSlots === 0) {
+        return { ok: false, importedSlots: 0, error: 'No valid save data found in this file.' };
+      }
+      return { ok: true, importedSlots };
+    } catch {
+      return { ok: false, importedSlots: 0, error: 'Could not read backup JSON file.' };
+    }
+  }
 }
