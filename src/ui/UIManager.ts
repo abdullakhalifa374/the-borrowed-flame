@@ -200,7 +200,7 @@ export class UIManager {
     }, 3400);
   }
 
-  public renderTitle(meta: MetaProgress, audioReady = false, isTouch = false): void {
+  public renderTitle(meta: MetaProgress, _audioReady = false, isTouch = false): void {
     this.battleHudBuilt = false;
     this.setTouchControlsVisible(false);
     this.updateInteractPrompt(null, isTouch);
@@ -209,12 +209,6 @@ export class UIManager {
 
     this.mainLayerEl.innerHTML = `
       <div class="title-screen">
-        ${
-          !audioReady
-            ? `<button class="title-sound-btn" id="btn-sound-unlock">${ICONS.bell(true)}<span>Tap for Music &amp; Sound</span></button>`
-            : `<div class="title-sound-btn active">${ICONS.bell(true)}<span>Sound On</span></div>`
-        }
-
         <div class="title-header">
           <div class="title-kicker">A Tale of Two Souls &amp; Five Silent Bells</div>
           <h1 class="title-main">THE BORROWED FLAME</h1>
@@ -247,9 +241,6 @@ export class UIManager {
       </div>
     `;
 
-    this.mainLayerEl.querySelector('#btn-sound-unlock')?.addEventListener('click', () => {
-      this.hooks.onUnlockAudio();
-    });
     this.mainLayerEl.querySelector('#btn-continue')?.addEventListener('click', () => {
       if (recent) this.hooks.onContinueSlot(recent.slotId);
     });

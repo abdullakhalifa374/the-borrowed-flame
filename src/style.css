@@ -246,30 +246,6 @@ html, body {
   text-align: center;
 }
 
-.title-sound-btn {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  background: rgba(11, 16, 29, 0.88);
-  border: 1px solid rgba(236, 192, 110, 0.48);
-  color: var(--brass-light);
-  padding: 6px 12px;
-  border-radius: 2px;
-  font-family: var(--font-display);
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-}
-.title-sound-btn.active {
-  border-color: rgba(143, 158, 184, 0.3);
-  color: var(--slate-muted);
-  cursor: default;
-}
-
 /* ================= OPENING STORY PROLOGUE ================= */
 .prologue-overlay {
   position: absolute;

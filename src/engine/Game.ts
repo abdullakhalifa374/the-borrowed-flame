@@ -108,6 +108,8 @@ export class Game {
     window.addEventListener('resize', () => this.handleResize());
 
     this.enterTitle();
+    // Attempt immediate autoplay; silent gesture listeners also resume automatically if the browser holds autoplay until first touch/click
+    this.audio.unlock();
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -123,11 +125,7 @@ export class Game {
 
   private bindInput(): void {
     const unlockAudio = () => {
-      const wasUnlocked = this.audio.isUnlocked();
       this.audio.unlock();
-      if (!wasUnlocked && this.mode === 'title') {
-        this.ui.renderTitle(this.meta, true, this.shouldShowTouch());
-      }
     };
     window.addEventListener('touchstart', unlockAudio, { passive: true });
     window.addEventListener('touchend', unlockAudio, { passive: true });
