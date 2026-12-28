@@ -1432,22 +1432,46 @@ html, body {
   position: absolute;
   bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   left: calc(22px + env(safe-area-inset-left, 0px));
-  width: 120px;
-  height: 120px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  background: rgba(11, 16, 29, 0.55);
-  border: 1px solid rgba(236, 192, 110, 0.38);
+  background: rgba(11, 16, 29, 0.42);
+  border: 1px solid rgba(236, 192, 110, 0.36);
   pointer-events: auto;
   touch-action: none;
+  transition: opacity 0.16s ease;
+}
+
+.touch-dpad.is-floating {
+  opacity: 0.22;
+}
+
+.floating-stick {
+  position: fixed;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(18, 26, 46, 0.28) 0%, rgba(11, 16, 29, 0.64) 100%);
+  border: 1.5px solid rgba(236, 192, 110, 0.78);
+  box-shadow: 0 0 20px rgba(236, 192, 110, 0.22), inset 0 0 12px rgba(236, 192, 110, 0.12);
+  pointer-events: none;
+  z-index: 44;
+}
+
+.floating-stick .touch-knob {
+  background: rgba(236, 192, 110, 0.62);
+  border: 1.5px solid var(--brass-hi);
+  box-shadow: 0 0 12px rgba(236, 192, 110, 0.45);
 }
 
 .touch-knob {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 42px;
-  height: 42px;
-  margin: -21px 0 0 -21px;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
   border-radius: 50%;
   background: rgba(236, 192, 110, 0.45);
   border: 1px solid var(--brass-light);
@@ -1478,6 +1502,14 @@ html, body {
   justify-content: center;
   cursor: pointer;
   touch-action: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease;
+}
+
+.touch-action-btn.ready {
+  border-color: var(--brass-hi);
+  background: rgba(34, 44, 68, 0.96);
+  color: var(--brass-hi);
+  box-shadow: 0 0 16px rgba(236, 192, 110, 0.44);
 }
 
 @keyframes fadeSlideUp {

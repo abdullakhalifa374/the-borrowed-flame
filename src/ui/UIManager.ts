@@ -188,8 +188,28 @@ export class UIManager {
         <button class="touch-action-btn" id="touch-act">Act</button>
       </div>
     `;
-    this.touchLayerEl.querySelector('#touch-soul')?.addEventListener('click', () => this.hooks.onToggleSoulSight());
-    this.touchLayerEl.querySelector('#touch-act')?.addEventListener('click', () => this.hooks.onInteract());
+    const bindTouchBtn = (selector: string, fn: () => void) => {
+      const btn = this.touchLayerEl.querySelector(selector);
+      if (!btn) return;
+      let tappedAt = 0;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        tappedAt = performance.now();
+        fn();
+      });
+      btn.addEventListener('click', () => {
+        if (performance.now() - tappedAt > 400) fn();
+      });
+    };
+    bindTouchBtn('#touch-soul', () => this.hooks.onToggleSoulSight());
+    bindTouchBtn('#touch-act', () => this.hooks.onInteract());
+
+    const floatingStick = document.createElement('div');
+    floatingStick.id = 'floating-stick';
+    floatingStick.className = 'floating-stick';
+    floatingStick.style.display = 'none';
+    floatingStick.innerHTML = '<div class="touch-knob"></div>';
 
     this.areaBannerEl = document.createElement('div');
     this.areaBannerEl.className = 'area-banner';
@@ -210,6 +230,7 @@ export class UIManager {
       this.mainLayerEl,
       this.promptLayerEl,
       this.touchLayerEl,
+      floatingStick,
       this.areaBannerEl,
       this.toastStackEl,
       this.flashLayerEl,
@@ -232,6 +253,8 @@ export class UIManager {
   }
 
   public updateInteractPrompt(promptLabel: string | null, showTouch: boolean): void {
+    const actBtn = this.touchLayerEl.querySelector('#touch-act');
+    if (actBtn) actBtn.classList.toggle('ready', !!promptLabel);
     if (!promptLabel) {
       this.promptLayerEl.innerHTML = '';
       return;
@@ -239,7 +262,19 @@ export class UIManager {
     this.promptLayerEl.innerHTML = `<button class="interact-prompt ${showTouch ? 'touch-pos' : ''}" id="hud-interact">${
       showTouch ? '' : '<kbd>E</kbd>'
     }<span>${this.esc(promptLabel)}</span></button>`;
-    this.promptLayerEl.querySelector('#hud-interact')?.addEventListener('click', () => this.hooks.onInteract());
+    const promptBtn = this.promptLayerEl.querySelector('#hud-interact');
+    if (promptBtn) {
+      let tappedAt = 0;
+      promptBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        tappedAt = performance.now();
+        this.hooks.onInteract();
+      });
+      promptBtn.addEventListener('click', () => {
+        if (performance.now() - tappedAt > 400) this.hooks.onInteract();
+      });
+    }
   }
 
   public setCurtain(visible: boolean): void {
@@ -704,7 +739,7 @@ export class UIManager {
             <div class="astro-hint">
               ${
                 isTouch
-                  ? 'Joystick to Glide · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
+                  ? 'Slide anywhere left to steer · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
                   : 'WASD Glide · SPACE Dash · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
               }
             </div>
@@ -1461,8 +1496,8 @@ export class UIManager {
   private renderControlsModal(isTouch: boolean): void {
     const controls = isTouch
       ? [
-          ['Virtual Joystick', 'Walk across the Vale and glide inside duels'],
-          ['Act Button', 'Speak, inspect, and interact'],
+          ['Left Side Touch', 'Slide anywhere on the left half for a floating analog joystick that follows your thumb'],
+          ['Act Button', 'Speak, inspect, and interact (glows when something is near)'],
           ['Soul Button', 'Toggle Soul Sight to reveal hidden paths and murals'],
           ['Dash / Shift / Tea', 'Tap right-hand duel buttons to evade, borrow protection, or heal'],
           ['Pause Icon', 'Pause exploration or duels and adjust Gentle Flame anytime'],
@@ -1537,7 +1572,7 @@ export class UIManager {
                 <div class="guide-badge">Auren Shift &amp; Dash</div>
                 <p>${
                   isTouch
-                    ? 'Use the left joystick to glide smoothly around the ring just like walking. Tap Dash to slip through hazards, Shift to borrow golden protection, or Tea to restore Warmth.'
+                    ? 'Touch anywhere on the left half to steer with the floating joystick, even above the ring deck. Tap Dash to slip through hazards, Shift to borrow golden protection, or Tea to restore Warmth.'
                     : 'Glide with WASD or Arrows, press Space to Dash through hazards, Q for Auren Shift, R for Chamomile Tea, and Esc to Pause anytime.'
                 }</p>
               </div>

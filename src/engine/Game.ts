@@ -43,7 +43,7 @@ export class Game {
   private teaPressed = false;
   private touchMove = { x: 0, y: 0 };
   private dpadPointerId: number | null = null;
-  private activeDpadEl: HTMLElement | null = null;
+  private dpadOrigin = { x: 0, y: 0 };
   private isTouchDevice = false;
   private titleSelectedIdx = 0;
   private titleSkyOverride: 'auto' | 'dawn' | 'dusk' = 'auto';
@@ -152,15 +152,38 @@ export class Game {
   private resetMovementInputs(): void {
     this.keys.clear();
     this.dpadPointerId = null;
-    this.activeDpadEl = null;
     this.touchMove.x = 0;
     this.touchMove.y = 0;
     this.dashPressed = false;
     this.confirmPressed = false;
     this.shiftPressed = false;
     this.teaPressed = false;
-    document.querySelectorAll('.touch-knob').forEach((knob) => {
-      (knob as HTMLElement).style.transform = 'translate(0px, 0px)';
+    this.syncStickVisuals(false, 0, 0);
+  }
+
+  private syncStickVisuals(active: boolean, knobDx: number, knobDy: number): void {
+    const floatStick = document.getElementById('floating-stick') as HTMLElement | null;
+    if (floatStick) {
+      if (active) {
+        floatStick.style.display = 'block';
+        floatStick.style.left = `${this.dpadOrigin.x}px`;
+        floatStick.style.top = `${this.dpadOrigin.y}px`;
+        const floatKnob = floatStick.querySelector('.touch-knob') as HTMLElement | null;
+        if (floatKnob) floatKnob.style.transform = `translate(${knobDx}px, ${knobDy}px)`;
+      } else {
+        floatStick.style.display = 'none';
+        const floatKnob = floatStick.querySelector('.touch-knob') as HTMLElement | null;
+        if (floatKnob) floatKnob.style.transform = 'translate(0px, 0px)';
+      }
+    }
+    document.querySelectorAll('.touch-dpad').forEach((pad) => {
+      pad.classList.toggle('is-floating', active);
+      const knob = pad.querySelector('.touch-knob') as HTMLElement | null;
+      if (knob) {
+        knob.style.transform = active
+          ? `translate(${knobDx * 0.78}px, ${knobDy * 0.78}px)`
+          : 'translate(0px, 0px)';
+      }
     });
   }
 
@@ -308,61 +331,107 @@ export class Game {
       this.keys.delete(e.code);
     });
 
-    // Persistent pointerId-tracked virtual D-pad for BOTH exploration & fights!
-    const updateDpadFromEvent = (e: PointerEvent) => {
-      const dpad = this.activeDpadEl;
-      if (!dpad || !dpad.isConnected) return;
-      const rect = dpad.getBoundingClientRect();
-      if (rect.width <= 0) return;
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = e.clientX - cx;
-      const dy = e.clientY - cy;
-      const maxR = Math.max(24, rect.width * 0.34);
-      const dist = Math.hypot(dx, dy) || 1;
-      const clamped = Math.min(maxR, dist);
-      this.touchMove.x = dist > 4 ? (dx / dist) * (clamped / maxR) : 0;
-      this.touchMove.y = dist > 4 ? (dy / dist) * (clamped / maxR) : 0;
-      const knob = dpad.querySelector('.touch-knob') as HTMLElement | null;
-      if (knob) {
-        knob.style.transform = `translate(${this.touchMove.x * maxR}px, ${this.touchMove.y * maxR}px)`;
+    // PPSSPP-style Floating Dynamic Origin + Follow Analog Stick (Explore & Fight!)
+    const JOY_MAX_R = 38;
+    const JOY_DEADZONE = 2.5;
+    const JOY_FOLLOW_R = 46;
+
+    const updateStickFromEvent = (e: PointerEvent) => {
+      let dx = e.clientX - this.dpadOrigin.x;
+      let dy = e.clientY - this.dpadOrigin.y;
+      let dist = Math.hypot(dx, dy);
+
+      // Floating follow when thumb drifts beyond outer follow radius
+      if (dist > JOY_FOLLOW_R) {
+        const excess = dist - JOY_FOLLOW_R;
+        this.dpadOrigin.x += (dx / dist) * excess;
+        this.dpadOrigin.y += (dy / dist) * excess;
+        const headerBottom =
+          this.mode === 'battle'
+            ? (document.querySelector('.astrolabe-header')?.getBoundingClientRect().bottom ?? 64) + 28
+            : 64;
+        this.dpadOrigin.x = Math.max(20, Math.min(this.viewW * 0.56, this.dpadOrigin.x));
+        this.dpadOrigin.y = Math.max(headerBottom, Math.min(this.viewH - 18, this.dpadOrigin.y));
+        dx = e.clientX - this.dpadOrigin.x;
+        dy = e.clientY - this.dpadOrigin.y;
+        dist = Math.hypot(dx, dy);
       }
+
+      if (dist <= JOY_DEADZONE) {
+        this.touchMove.x = 0;
+        this.touchMove.y = 0;
+        this.syncStickVisuals(true, dx, dy);
+        return;
+      }
+
+      const clamped = Math.min(JOY_MAX_R, dist);
+      const norm = (clamped - JOY_DEADZONE) / (JOY_MAX_R - JOY_DEADZONE);
+      const mag = Math.pow(Math.max(0, Math.min(1, norm)), 0.85);
+      const ux = dx / dist;
+      const uy = dy / dist;
+      this.touchMove.x = ux * mag;
+      this.touchMove.y = uy * mag;
+      this.syncStickVisuals(true, ux * clamped, uy * clamped);
     };
 
     const resetDpad = () => {
-      const prevDpad = this.activeDpadEl;
       this.dpadPointerId = null;
-      this.activeDpadEl = null;
       this.touchMove.x = 0;
       this.touchMove.y = 0;
-      if (prevDpad) {
-        const knob = prevDpad.querySelector('.touch-knob') as HTMLElement | null;
-        if (knob) knob.style.transform = 'translate(0px, 0px)';
-      }
-      document.querySelectorAll('.touch-knob').forEach((knob) => {
-        (knob as HTMLElement).style.transform = 'translate(0px, 0px)';
-      });
+      this.syncStickVisuals(false, 0, 0);
     };
 
     document.addEventListener('pointerdown', (e) => {
-      const dpad = (e.target as HTMLElement | null)?.closest('.touch-dpad') as HTMLElement | null;
-      if (dpad && this.dpadPointerId === null) {
-        this.dpadPointerId = e.pointerId;
-        this.activeDpadEl = dpad;
-        try {
-          dpad.setPointerCapture(e.pointerId);
-        } catch {
-          // ignore if unsupported
-        }
-        updateDpadFromEvent(e);
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      // Tap anywhere outside choices/dialogue box to advance dialogue smoothly on touch screens
+      if (
+        this.mode === 'dialogue' &&
+        !this.activeModal &&
+        !target.closest('button, a, .dialogue-choices, .dialogue-frame')
+      ) {
+        this.advanceDialogue();
+        return;
       }
+
+      if (this.activeModal || this.transitioning) return;
+      if (this.mode !== 'explore' && this.mode !== 'battle') return;
+      if (this.dpadPointerId !== null) return;
+
+      const isExplicitPad = !!target.closest('.touch-dpad');
+      if (!isExplicitPad) {
+        if (!this.shouldShowTouch() && e.pointerType !== 'touch') return;
+        if (
+          target.closest(
+            'button, a, input, select, .hud-crest, .hud-task-card, .hud-actions, .touch-btns, .astro-touch-btns, .astrolabe-header, .dialogue-frame, .modal-card'
+          )
+        ) {
+          return;
+        }
+        if (e.clientX > this.viewW * 0.56) return;
+        if (this.mode === 'battle') {
+          const headerBottom = document.querySelector('.astrolabe-header')?.getBoundingClientRect().bottom ?? 0;
+          if (e.clientY < headerBottom) return;
+        }
+      }
+
+      this.dpadPointerId = e.pointerId;
+      this.dpadOrigin.x = e.clientX;
+      this.dpadOrigin.y = e.clientY;
+      try {
+        (target as Element).setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore if unsupported
+      }
+      updateStickFromEvent(e);
     });
 
     window.addEventListener(
       'pointermove',
       (e) => {
         if (this.dpadPointerId !== null && e.pointerId === this.dpadPointerId) {
-          updateDpadFromEvent(e);
+          updateStickFromEvent(e);
         }
       },
       { passive: true }
@@ -1239,8 +1308,9 @@ export class Game {
         this.state.playerDir = my < 0 ? 'up' : 'down';
       }
 
+      const rawMag = Math.min(1, Math.hypot(mx, my));
       const brisk = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-      const speed = brisk ? 284 : 210;
+      const speed = brisk ? 284 : this.dpadPointerId !== null ? 210 + rawMag * 46 : 210;
       const nx = this.state.playerX + mx * speed * dt;
       const ny = this.state.playerY + my * speed * dt;
 
