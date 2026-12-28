@@ -35,7 +35,7 @@ export const ROOMS: Record<string, RoomDef> = {
     ],
     npcs: [],
     exits: [
-      { id: 'to_pier', x: 400, y: 20, w: 160, h: 64, targetRoom: 'wharf_pier', targetX: 250, targetY: 500, targetDir: 'up', label: 'Climb to the Wharf' },
+      { id: 'to_pier', x: 400, y: 20, w: 160, h: 64, targetRoom: 'wharf_pier', targetX: 250, targetY: 455, targetDir: 'up', label: 'Climb to the Wharf' },
     ],
     lights: [
       { x: 480, y: 95, radius: 190, color: '#7eb6ff', intensity: 0.55 },
@@ -64,7 +64,7 @@ export const ROOMS: Record<string, RoomDef> = {
     walls: [
       { x: 0, y: 0, w: 1280, h: 90 },
       { x: 0, y: 0, w: 60, h: 680 },
-      { x: 0, y: 575, w: 1280, h: 105 },
+      { x: 0, y: 540, w: 1280, h: 140 },
       { x: 1220, y: 0, w: 60, h: 240 },
       { x: 1220, y: 440, w: 60, h: 240 },
     ],
@@ -75,13 +75,13 @@ export const ROOMS: Record<string, RoomDef> = {
       { id: 'pier_fire', kind: 'campfire', x: 640, y: 280, solid: true, label: 'Wharf Brazier (Rest & Save)', interactId: 'shrine_rest' },
       { id: 'pier_sign', kind: 'signpost', x: 1080, y: 230, solid: true, label: 'Weathered Signpost', interactId: 'inspect_pier_sign' },
       { id: 'pier_mural', kind: 'soul_mural', x: 520, y: 112, soulOnly: true, label: 'Sunken Tide Inscription', interactId: 'inspect_pier_mural' },
-      { id: 'pier_shortcut_boat', kind: 'boat', x: 960, y: 500, solid: true, flagRequired: 'visited_cathedral', label: 'Ferry Skiff to Sunken Cathedral', interactId: 'ferry_to_cathedral' },
+      { id: 'pier_shortcut_boat', kind: 'boat', x: 960, y: 478, solid: true, flagRequired: 'visited_cathedral', label: 'Ferry Skiff to Sunken Cathedral', interactId: 'ferry_to_cathedral' },
     ],
     npcs: [
       { id: 'npc_maren', name: 'Old Maren', voice: 'maren', x: 325, y: 270, appearance: 'maren', dialogueId: 'npc_maren_talk' },
     ],
     exits: [
-      { id: 'to_cellar', x: 190, y: 525, w: 120, h: 50, targetRoom: 'wharf_cellar', targetX: 480, targetY: 135, targetDir: 'down', label: 'Cellar Hatch' },
+      { id: 'to_cellar', x: 190, y: 488, w: 120, h: 52, targetRoom: 'wharf_cellar', targetX: 480, targetY: 135, targetDir: 'down', label: 'Cellar Hatch' },
       { id: 'to_reedmere', x: 1210, y: 240, w: 70, h: 200, targetRoom: 'reedmere_path', targetX: 115, targetY: 360, targetDir: 'right', label: 'East to Reedmere' },
     ],
     lights: [
@@ -858,7 +858,7 @@ export const ROOMS: Record<string, RoomDef> = {
     isSanctuary: true,
     walls: [
       { x: 0, y: 0, w: 1240, h: 120 },
-      { x: 0, y: 525, w: 1240, h: 155 },
+      { x: 0, y: 500, w: 1240, h: 180 },
       { x: 0, y: 0, w: 60, h: 250 },
       { x: 0, y: 430, w: 60, h: 250 },
       { x: 1180, y: 0, w: 60, h: 250 },
@@ -912,7 +912,8 @@ export const ROOMS: Record<string, RoomDef> = {
     walls: [
       { x: 0, y: 0, w: 1480, h: 90 },
       { x: 0, y: 630, w: 1480, h: 90 },
-      { x: 0, y: 0, w: 50, h: 720 },
+      { x: 0, y: 0, w: 50, h: 260 },
+      { x: 0, y: 460, w: 50, h: 260 },
       { x: 1430, y: 0, w: 50, h: 720 },
     ],
     props: [
@@ -927,10 +928,12 @@ export const ROOMS: Record<string, RoomDef> = {
         y: 360,
         appearance: 'auren_form',
         dialogueId: 'finale_pre_duel',
-        flagHidden: 'finale_complete',
+        flagHidden: 'ending_triggered',
       },
     ],
-    exits: [],
+    exits: [
+      { id: 'to_overlook', x: 0, y: 260, w: 65, h: 200, targetRoom: 'cathedral_pier', targetX: 1105, targetY: 340, targetDir: 'left', label: 'Return to Dusk Overlook' },
+    ],
     lights: [
       { x: 940, y: 360, radius: 340, color: '#f6cf86', intensity: 0.88, flicker: 0.06 },
       { x: 1180, y: 360, radius: 320, color: '#a8d1ff', intensity: 0.75 },

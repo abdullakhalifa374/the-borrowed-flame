@@ -85,12 +85,16 @@ export class UIManager {
   private toastStackEl: HTMLDivElement;
   private areaBannerEl: HTMLDivElement;
   private mainLayerEl: HTMLDivElement;
+  private promptLayerEl: HTMLDivElement;
+  private touchLayerEl: HTMLDivElement;
+  private flashLayerEl: HTMLDivElement;
   private modalLayerEl: HTMLDivElement;
 
   private portraitCanvas: HTMLCanvasElement | null = null;
   private activeDialogueLine: DialogueLine | null = null;
   private selectedLoreId: string = LORE_NODES[0].id;
   private bannerTimeout: number | null = null;
+  private battleHudBuilt = false;
 
   constructor(root: HTMLElement, hooks: UIHooks) {
     this.root = root;
@@ -100,11 +104,30 @@ export class UIManager {
     this.mainLayerEl = document.createElement('div');
     this.mainLayerEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
 
+    this.promptLayerEl = document.createElement('div');
+    this.promptLayerEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:22;';
+
+    this.touchLayerEl = document.createElement('div');
+    this.touchLayerEl.className = 'touch-controls';
+    this.touchLayerEl.style.display = 'none';
+    this.touchLayerEl.innerHTML = `
+      <div class="touch-dpad" id="touch-dpad"><div class="touch-knob" id="touch-knob"></div></div>
+      <div class="touch-btns">
+        <button class="touch-action-btn" id="touch-soul">Soul</button>
+        <button class="touch-action-btn" id="touch-act">Act</button>
+      </div>
+    `;
+    this.touchLayerEl.querySelector('#touch-soul')?.addEventListener('click', () => this.hooks.onToggleSoulSight());
+    this.touchLayerEl.querySelector('#touch-act')?.addEventListener('click', () => this.hooks.onInteract());
+
     this.areaBannerEl = document.createElement('div');
     this.areaBannerEl.className = 'area-banner';
 
     this.toastStackEl = document.createElement('div');
     this.toastStackEl.className = 'toast-stack';
+
+    this.flashLayerEl = document.createElement('div');
+    this.flashLayerEl.className = 'screen-flash';
 
     this.modalLayerEl = document.createElement('div');
     this.modalLayerEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:60;';
@@ -112,7 +135,40 @@ export class UIManager {
     this.curtainEl = document.createElement('div');
     this.curtainEl.className = 'curtain';
 
-    this.root.append(this.mainLayerEl, this.areaBannerEl, this.toastStackEl, this.modalLayerEl, this.curtainEl);
+    this.root.append(
+      this.mainLayerEl,
+      this.promptLayerEl,
+      this.touchLayerEl,
+      this.areaBannerEl,
+      this.toastStackEl,
+      this.flashLayerEl,
+      this.modalLayerEl,
+      this.curtainEl
+    );
+  }
+
+  public triggerFlash(kind: 'gold' | 'white'): void {
+    this.flashLayerEl.className = `screen-flash ${kind} show`;
+    window.setTimeout(() => {
+      this.flashLayerEl.classList.remove('show');
+    }, 340);
+  }
+
+  public setTouchControlsVisible(visible: boolean, epilogue = false): void {
+    this.touchLayerEl.style.display = visible ? 'block' : 'none';
+    const soulBtn = this.touchLayerEl.querySelector('#touch-soul') as HTMLElement | null;
+    if (soulBtn) soulBtn.style.display = epilogue ? 'none' : 'flex';
+  }
+
+  public updateInteractPrompt(promptLabel: string | null, showTouch: boolean): void {
+    if (!promptLabel) {
+      this.promptLayerEl.innerHTML = '';
+      return;
+    }
+    this.promptLayerEl.innerHTML = `<button class="interact-prompt ${showTouch ? 'touch-pos' : ''}" id="hud-interact">${
+      showTouch ? '' : '<kbd>E</kbd>'
+    }<span>${this.esc(promptLabel)}</span></button>`;
+    this.promptLayerEl.querySelector('#hud-interact')?.addEventListener('click', () => this.hooks.onInteract());
   }
 
   public setCurtain(visible: boolean): void {
@@ -145,6 +201,9 @@ export class UIManager {
   }
 
   public renderTitle(meta: MetaProgress, audioReady = false, isTouch = false): void {
+    this.battleHudBuilt = false;
+    this.setTouchControlsVisible(false);
+    this.updateInteractPrompt(null, isTouch);
     const recent = SaveManager.getMostRecentSlot();
     const endingsCount = meta.endingsSeen.length;
 
@@ -204,6 +263,9 @@ export class UIManager {
   }
 
   public renderPrologue(index: number, total: number, slide: PrologueSlide, isTouch = false): void {
+    this.battleHudBuilt = false;
+    this.setTouchControlsVisible(false);
+    this.updateInteractPrompt(null, isTouch);
     const isLast = index >= total - 1;
     this.mainLayerEl.innerHTML = `
       <div class="prologue-overlay" id="prologue-click">
@@ -244,6 +306,9 @@ export class UIManager {
     promptLabel: string | null,
     showTouch: boolean
   ): void {
+    this.battleHudBuilt = false;
+    this.setTouchControlsVisible(showTouch, state.epilogueMode);
+    this.updateInteractPrompt(promptLabel, showTouch);
     const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
     const tasks = getTasks(state);
     const bellIcons = [1, 2, 3, 4, 5]
@@ -306,25 +371,6 @@ export class UIManager {
           </button>
         </div>
       </div>
-
-      ${
-        promptLabel
-          ? `<button class="interact-prompt" id="hud-interact">${showTouch ? '' : '<kbd>E</kbd>'}<span>${this.esc(promptLabel)}</span></button>`
-          : ''
-      }
-
-      ${
-        showTouch
-          ? `
-        <div class="touch-controls">
-          <div class="touch-dpad" id="touch-dpad"><div class="touch-knob" id="touch-knob"></div></div>
-          <div class="touch-btns">
-            <button class="touch-action-btn" id="touch-soul">Soul</button>
-            <button class="touch-action-btn" id="touch-act">Act</button>
-          </div>
-        </div>`
-          : ''
-      }
     `;
 
     this.mainLayerEl.querySelector('#hud-task-open')?.addEventListener('click', () => this.hooks.onOpenModal('map'));
@@ -333,17 +379,17 @@ export class UIManager {
     this.mainLayerEl.querySelector('#hud-journal')?.addEventListener('click', () => this.hooks.onOpenModal('journal'));
     this.mainLayerEl.querySelector('#hud-map')?.addEventListener('click', () => this.hooks.onOpenModal('map'));
     this.mainLayerEl.querySelector('#hud-pause')?.addEventListener('click', () => this.hooks.onOpenModal('pause'));
-    this.mainLayerEl.querySelector('#hud-interact')?.addEventListener('click', () => this.hooks.onInteract());
-    this.mainLayerEl.querySelector('#touch-soul')?.addEventListener('click', () => this.hooks.onToggleSoulSight());
-    this.mainLayerEl.querySelector('#touch-act')?.addEventListener('click', () => this.hooks.onInteract());
   }
 
   public renderDialogue(
     line: DialogueLine,
     shownText: string,
     isFinished: boolean,
-    state: GameState
+    state: GameState,
+    selectedChoice = 0
   ): void {
+    this.setTouchControlsVisible(false);
+    this.updateInteractPrompt(null, false);
     this.activeDialogueLine = line;
     let box = this.mainLayerEl.querySelector('.dialogue-frame') as HTMLDivElement | null;
     if (!box) {
@@ -372,7 +418,7 @@ export class UIManager {
               ? `<div class="dialogue-choices">${availableChoices
                   .map(
                     (c, idx) =>
-                      `<button class="dialogue-choice-btn" data-idx="${idx}"><span class="choice-dia">${ICONS.diamond}</span>${this.esc(
+                      `<button class="dialogue-choice-btn ${idx === selectedChoice ? 'selected' : ''}" data-idx="${idx}"><span class="choice-dia">${ICONS.diamond}</span>${this.esc(
                         c.text
                       )}</button>`
                   )
@@ -418,75 +464,106 @@ export class UIManager {
     this.mainLayerEl.querySelector('.dialogue-frame')?.remove();
   }
 
-  // Minimal, Unobtrusive Astrolabe Duel HUD (leaves the entire circular Bell-Astrolabe open!)
+  // In-Place Patched Astrolabe Duel HUD (ZERO DOM teardown per tick—never drops taps on mobile!)
   public renderBattleHud(battle: BattleEngine, isTouch = false): void {
+    this.setTouchControlsVisible(false);
+    this.updateInteractPrompt(null, isTouch);
     const hpPct = Math.max(0, Math.round((battle.bossHp / battle.def.maxHp) * 100));
     const soothePct = Math.max(0, Math.min(100, Math.round((battle.soothe / battle.def.sootheTarget) * 100)));
     const pPct = Math.max(0, Math.round((battle.playerHp / battle.playerMaxHp) * 100));
     const wickPct = Math.max(0, Math.round(battle.aurenEnergy));
     const ready = battle.isSootheReady();
 
-    this.mainLayerEl.innerHTML = `
-      <div class="battle-overlay">
-        <div class="astrolabe-header">
-          <div class="battle-boss-name">${this.esc(battle.def.name)}</div>
-          <div class="battle-boss-sub">${this.esc(battle.def.subtitle)}</div>
-          <div class="battle-bars">
-            <div class="bar-wrap">
-              <label><span>Form</span><span>${hpPct}%</span></label>
-              <div class="bar-track"><div class="bar-fill-hp" style="width:${hpPct}%"></div></div>
+    if (!this.battleHudBuilt || !this.mainLayerEl.querySelector('.battle-overlay')) {
+      this.battleHudBuilt = true;
+      this.mainLayerEl.innerHTML = `
+        <div class="battle-overlay">
+          <div class="astrolabe-header">
+            <div class="battle-boss-name">${this.esc(battle.def.name)}</div>
+            <div class="battle-boss-sub">${this.esc(battle.def.subtitle)}</div>
+            <div class="battle-bars">
+              <div class="bar-wrap">
+                <label><span>Form</span><span id="bt-hp-pct">${hpPct}%</span></label>
+                <div class="bar-track"><div class="bar-fill-hp" id="bt-hp-fill" style="width:${hpPct}%"></div></div>
+              </div>
+              <div class="bar-wrap">
+                <label><span>Understanding</span><span id="bt-soothe-pct">${soothePct}%</span></label>
+                <div class="bar-track"><div class="bar-fill-soothe" id="bt-soothe-fill" style="width:${soothePct}%"></div></div>
+              </div>
             </div>
-            <div class="bar-wrap">
-              <label><span>Understanding</span><span>${soothePct}%</span></label>
-              <div class="bar-track"><div class="bar-fill-soothe" style="width:${soothePct}%"></div></div>
+            <div class="astrolabe-whisper" id="bt-whisper">${this.esc(battle.narration)}</div>
+          </div>
+
+          <div class="astrolabe-footer">
+            <div class="astro-gauge">
+              <span class="crest-label">Warmth</span>
+              <div class="crest-vessel" style="width:104px;"><div class="crest-vessel-fill" id="bt-p-fill" style="width:${pPct}%"></div></div>
+              <span class="crest-num" id="bt-p-num">${battle.playerHp}</span>
             </div>
-          </div>
-          <div class="astrolabe-whisper">${this.esc(battle.narration)}</div>
-        </div>
 
-        <div class="astrolabe-footer">
-          <div class="astro-gauge">
-            <span class="crest-label">Warmth</span>
-            <div class="crest-vessel" style="width:104px;"><div class="crest-vessel-fill" style="width:${pPct}%"></div></div>
-            <span class="crest-num">${battle.playerHp}</span>
-          </div>
+            <div class="astro-controls">
+              <button class="hud-btn" id="bt-shift" ${battle.def.isFinale ? 'style="opacity:0.45;"' : ''}>
+                ${ICONS.flame}<span id="bt-shift-lbl"></span>${isTouch ? '' : '<kbd>Q</kbd>'}
+              </button>
+              <button class="hud-btn" id="bt-tea">
+                ${ICONS.tea}<span id="bt-tea-lbl"></span>${isTouch ? '' : '<kbd>R</kbd>'}
+              </button>
+              ${isTouch ? `<button class="hud-btn" id="bt-dash"><span>Dash</span></button>` : ''}
+              <button class="hud-btn release-btn" id="bt-release" style="display:none;">
+                ${ICONS.bell(true)}<span>Release Spirit</span>${isTouch ? '' : '<kbd>E</kbd>'}
+              </button>
+            </div>
 
-          <div class="astro-controls">
-            <button class="hud-btn ${battle.aurenShiftActive ? 'active-soul' : ''}" id="bt-shift" ${
-      battle.def.isFinale ? 'style="opacity:0.45;"' : ''
-    }>
-              ${ICONS.flame}<span>${battle.def.isFinale ? 'Lantern Empty' : battle.aurenShiftActive ? 'Auren Active' : 'Auren Shift'} (${wickPct}%)</span>${isTouch ? '' : '<kbd>Q</kbd>'}
-            </button>
-            <button class="hud-btn" id="bt-tea" ${battle.teaCount <= 0 ? 'disabled' : ''}>
-              ${ICONS.tea}<span>Tea (${battle.teaCount})</span>${isTouch ? '' : '<kbd>R</kbd>'}
-            </button>
-            ${
-              isTouch
-                ? `<button class="hud-btn" id="bt-dash"><span>Dash</span></button>`
-                : ''
-            }
-            ${
-              ready
-                ? `<button class="hud-btn release-btn" id="bt-release">${ICONS.bell(true)}<span>Release Spirit</span>${isTouch ? '' : '<kbd>E</kbd>'}</button>`
-                : ''
-            }
-          </div>
-
-          <div class="astro-hint">
-            ${
-              isTouch
-                ? 'Drag inside the ring to glide · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
-                : 'WASD Glide · SPACE Dash · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
-            }
+            <div class="astro-hint">
+              ${
+                isTouch
+                  ? 'Drag inside the ring to glide · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
+                  : 'WASD Glide · SPACE Dash · Stand in <span style="color:#7ee3b8;">MEMORY</span> or <span style="color:#ecc06e;">STRIKE</span> chimes'
+              }
+            </div>
           </div>
         </div>
-      </div>
-    `;
+      `;
 
-    this.mainLayerEl.querySelector('#bt-shift')?.addEventListener('click', () => battle.toggleAurenShift());
-    this.mainLayerEl.querySelector('#bt-tea')?.addEventListener('click', () => battle.useTea());
-    this.mainLayerEl.querySelector('#bt-dash')?.addEventListener('click', () => this.hooks.onBattleDash());
-    this.mainLayerEl.querySelector('#bt-release')?.addEventListener('click', () => battle.triggerRelease());
+      this.mainLayerEl.querySelector('#bt-shift')?.addEventListener('click', () => battle.toggleAurenShift());
+      this.mainLayerEl.querySelector('#bt-tea')?.addEventListener('click', () => battle.useTea());
+      this.mainLayerEl.querySelector('#bt-dash')?.addEventListener('click', () => this.hooks.onBattleDash());
+      this.mainLayerEl.querySelector('#bt-release')?.addEventListener('click', () => battle.triggerRelease());
+    }
+
+    // Fast, zero-flicker in-place DOM updates!
+    const setW = (id: string, pct: number) => {
+      const el = this.mainLayerEl.querySelector(id) as HTMLElement | null;
+      if (el) el.style.width = `${pct}%`;
+    };
+    const setT = (id: string, text: string) => {
+      const el = this.mainLayerEl.querySelector(id);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+
+    setW('#bt-hp-fill', hpPct);
+    setT('#bt-hp-pct', `${hpPct}%`);
+    setW('#bt-soothe-fill', soothePct);
+    setT('#bt-soothe-pct', `${soothePct}%`);
+    setW('#bt-p-fill', pPct);
+    setT('#bt-p-num', String(battle.playerHp));
+    setT('#bt-whisper', battle.narration);
+
+    const shiftBtn = this.mainLayerEl.querySelector('#bt-shift') as HTMLButtonElement | null;
+    if (shiftBtn) shiftBtn.classList.toggle('active-soul', battle.aurenShiftActive);
+    setT(
+      '#bt-shift-lbl',
+      battle.def.isFinale
+        ? 'Lantern Empty'
+        : `${battle.aurenShiftActive ? 'Auren Active' : 'Auren Shift'} (${wickPct}%)`
+    );
+
+    const teaBtn = this.mainLayerEl.querySelector('#bt-tea') as HTMLButtonElement | null;
+    if (teaBtn) teaBtn.disabled = battle.teaCount <= 0;
+    setT('#bt-tea-lbl', `Tea (${battle.teaCount})`);
+
+    const relBtn = this.mainLayerEl.querySelector('#bt-release') as HTMLElement | null;
+    if (relBtn) relBtn.style.display = ready ? 'inline-flex' : 'none';
   }
 
   public renderEnding(ending: EndingId, state: GameState, meta: MetaProgress): void {
@@ -574,6 +651,7 @@ export class UIManager {
                       : '#ecc06e';
                     return `
                       <g class="star-node" data-lore="${n.id}" style="cursor:pointer;">
+                        <circle cx="${n.x}" cy="${n.y}" r="6.5" fill="transparent" />
                         ${isSel ? `<circle cx="${n.x}" cy="${n.y}" r="4.2" fill="none" stroke="#fff0c4" stroke-width="0.55" />` : ''}
                         <circle cx="${n.x}" cy="${n.y}" r="${isUn ? 2.4 : 1.5}" fill="${fill}" />
                       </g>
@@ -587,7 +665,7 @@ export class UIManager {
                 <div class="lore-summary">${
                   unlocked
                     ? this.esc(sel.summary)
-                    : 'Explore the Vale, inspect weathered tablets, and use Soul Sight [Q] to uncover hidden memories.'
+                    : 'Explore the Vale, inspect weathered tablets, and use Soul Sight to uncover hidden memories.'
                 }</div>
                 ${unlocked ? `<div class="lore-quote">${this.esc(sel.inscription)}</div>` : ''}
               </div>
@@ -728,6 +806,14 @@ export class UIManager {
                 <input type="checkbox" id="set-shake" ${settings.screenShake ? 'checked' : ''} />
               </div>
               <div class="setting-row">
+                <span>Dialogue Text Speed</span>
+                <select id="set-text" style="background:#0c111f;color:#f2e8d5;border:1px solid #445373;padding:5px 8px;border-radius:2px;">
+                  <option value="slow" ${settings.textSpeed === 'slow' ? 'selected' : ''}>Slow &amp; Deliberate</option>
+                  <option value="normal" ${settings.textSpeed === 'normal' ? 'selected' : ''}>Normal</option>
+                  <option value="fast" ${settings.textSpeed === 'fast' ? 'selected' : ''}>Fast</option>
+                </select>
+              </div>
+              <div class="setting-row">
                 <span>On-Screen Touch Controls</span>
                 <select id="set-touch" style="background:#0c111f;color:#f2e8d5;border:1px solid #445373;padding:5px 8px;border-radius:2px;">
                   <option value="auto" ${settings.showTouchControls === 'auto' ? 'selected' : ''}>Auto (Touch Devices)</option>
@@ -751,6 +837,7 @@ export class UIManager {
         ambienceVolume: Number((this.modalLayerEl.querySelector('#set-amb') as HTMLInputElement).value),
         gentleFlame: (this.modalLayerEl.querySelector('#set-gentle') as HTMLInputElement).checked,
         screenShake: (this.modalLayerEl.querySelector('#set-shake') as HTMLInputElement).checked,
+        textSpeed: (this.modalLayerEl.querySelector('#set-text') as HTMLSelectElement).value as SettingsState['textSpeed'],
         showTouchControls: (this.modalLayerEl.querySelector('#set-touch') as HTMLSelectElement).value as SettingsState['showTouchControls'],
       };
       this.hooks.onUpdateSettings(next);

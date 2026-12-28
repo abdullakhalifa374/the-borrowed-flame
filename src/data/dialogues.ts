@@ -311,7 +311,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         speaker: 'Auren',
         voice: 'auren',
         expression: 'warm',
-        text: 'Hold or toggle [Q] Soul Sight, Nio! Let my light lay down the phantom planks so we can cross.',
+        text: 'Toggle Soul Sight, Nio! Let my light lay down the phantom planks so we can cross.',
       },
     ],
   },
@@ -552,6 +552,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
         voice: 'narrator',
         text: 'Revealed by Soul Sight behind a pressed-flower frame: "Dear Talia—if the fever takes me, drink both cups on winter nights. Don\'t leave the kettle burning for a ghost."',
         effect: 'whisper',
+        setFlags: ['found_talia_letter'],
         unlockLore: ['lore_talia_cups'],
       },
     ],
@@ -676,7 +677,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           text:
             loreCount >= 10
               ? 'Remarkable... with what you know now, even the bricked seal beneath the Sunken Cathedral would recognize your lantern.'
-              : 'Press [J] anytime to read your Constellation Journal. People think the Long Dusk was a monster\'s curse—I suspect the truth sits much closer to our own hearts.',
+              : 'Open your Constellation Journal anytime to study the stars you have lit. People think the Long Dusk was a monster\'s curse—I suspect the truth sits much closer to our own hearts.',
         },
       ];
     },
@@ -874,7 +875,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
       {
         speaker: 'Narrator',
         voice: 'narrator',
-        text: 'The bronze gate waits for the three-note Viaduct Chord. Inspect the stone or use Soul Sight [Q] above the chimes.',
+        text: 'The bronze gate waits for the three-note Viaduct Chord. Inspect the stone or use Soul Sight above the chimes.',
       },
     ],
   },
@@ -1365,7 +1366,12 @@ export const DIALOGUES: Record<string, DialogueScript> = {
           speaker: 'Auren',
           voice: 'auren',
           expression: 'warm',
-          text: 'Do you remember when you fell into the cellar? You apologized to the floor planks for breaking them.',
+          text:
+            state.invokeCount >= 4
+              ? 'You leaned on my flame whenever the dark pressed close... and I was glad to shield you. Yet I can feel how little of my own wick is left now.'
+              : state.soothedSpirits.length >= 3
+              ? 'Every restless soul we met along the way—you listened to them instead of just striking. You showed me a gentler kind of courage than I ever had.'
+              : 'Do you remember when you fell into the cellar? You apologized to the floor planks for breaking them.',
         },
         {
           speaker: 'Nio',
@@ -1620,20 +1626,35 @@ export const DIALOGUES: Record<string, DialogueScript> = {
 
   interact_great_bell: {
     id: 'interact_great_bell',
-    lines: [
-      {
-        speaker: 'Narrator',
-        voice: 'narrator',
-        text: 'The Great Dusk-Bell towers above the mirror sea, silent since the Year of Quiet Rain.',
-      },
-    ],
+    lines: (state: GameState): DialogueLine[] => {
+      if (state.flags['finale_complete']) {
+        return [
+          {
+            speaker: 'Narrator',
+            voice: 'narrator',
+            text: 'The Great Dusk-Bell hums softly above the mirror sea. Its chord waits for your final choice—or you may walk west back to the Vale.',
+            choices: [
+              { text: 'Stand before the Bell and choose your ending', next: state.flags['finale_shattered'] ? 'finale_choice_shatter' : 'finale_choice_soothe' },
+              { text: 'Step back quietly' },
+            ],
+          },
+        ];
+      }
+      return [
+        {
+          speaker: 'Narrator',
+          voice: 'narrator',
+          text: 'The Great Dusk-Bell towers above the mirror sea, silent since the Year of Quiet Rain.',
+        },
+      ];
+    },
   },
 
-  // ================= OPTIONAL COMPANION TALKS [T] IN EVERY ROOM =================
+  // ================= OPTIONAL COMPANION TALKS IN EVERY ROOM =================
   auren_wharf_cellar: {
     id: 'auren_wharf_cellar',
     lines: [
-      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Damp down here, isn\'t it? Use [Q] Soul Sight to check the walls—old Keepers hated leaving rooms without a secret.' },
+      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Damp down here, isn\'t it? Use Soul Sight to check the walls—old Keepers hated leaving rooms without a secret.' },
     ],
   },
   auren_wharf_pier: {
@@ -1650,7 +1671,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   auren_reedmere: {
     id: 'auren_reedmere',
     lines: [
-      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Whenever you see a broken bridge or strange shimmer, press [Q]. My memory still remembers where the old timber stood.' },
+      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Whenever you see a broken bridge or strange shimmer, use Soul Sight. My memory still remembers where the old timber stood.' },
     ],
   },
   auren_lyr_square: {
@@ -1691,7 +1712,7 @@ export const DIALOGUES: Record<string, DialogueScript> = {
   auren_viaduct_chimes: {
     id: 'auren_viaduct_chimes',
     lines: [
-      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Three bronze chimes. Read the Tuner\'s Stone—or look upward with Soul Sight [Q] to hear the old Keeper\'s chord.' },
+      { speaker: 'Auren', voice: 'auren', expression: 'warm', text: 'Three bronze chimes. Read the Tuner\'s Stone—or look upward with Soul Sight to hear the old Keeper\'s chord.' },
     ],
   },
   auren_viaduct_span: {

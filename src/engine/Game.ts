@@ -43,6 +43,8 @@ export class Game {
   private shiftPressed = false;
   private teaPressed = false;
   private touchMove = { x: 0, y: 0 };
+  private dpadPointerId: number | null = null;
+  private battlePointerId: number | null = null;
   private battleTouchTarget: { x: number; y: number } | null = null;
   private isTouchDevice = false;
 
@@ -57,6 +59,7 @@ export class Game {
   private dialogueCharAccum = 0;
   private dialogueFinishedLine = false;
   private dialogueLineTriggered = false;
+  private dialogueSelectedChoice = 0;
 
   private nearestInteract: InteractTarget | null = null;
   private lastPromptLabel: string | null = null;
@@ -156,7 +159,31 @@ export class Game {
       }
 
       if (this.mode === 'dialogue') {
-        if (code === 'KeyE' || code === 'Space' || code === 'Enter' || code === 'KeyZ') {
+        const line = this.dialogueQueue[this.dialogueIndex];
+        const avail = line && this.state
+          ? (line.choices ?? []).filter((c) => !c.condition || c.condition(this.state!))
+          : [];
+        if (this.dialogueFinishedLine && avail.length > 0 && this.state) {
+          if (code === 'ArrowUp' || code === 'KeyW') {
+            this.dialogueSelectedChoice = (this.dialogueSelectedChoice - 1 + avail.length) % avail.length;
+            this.audio.playSfx('ui_hover');
+            this.ui.renderDialogue(line, line.text, true, this.state, this.dialogueSelectedChoice);
+            return;
+          }
+          if (code === 'ArrowDown' || code === 'KeyS') {
+            this.dialogueSelectedChoice = (this.dialogueSelectedChoice + 1) % avail.length;
+            this.audio.playSfx('ui_hover');
+            this.ui.renderDialogue(line, line.text, true, this.state, this.dialogueSelectedChoice);
+            return;
+          }
+          if (code === 'Digit1' && avail[0]) { this.chooseDialogue(avail[0]); return; }
+          if (code === 'Digit2' && avail[1]) { this.chooseDialogue(avail[1]); return; }
+          if (code === 'Digit3' && avail[2]) { this.chooseDialogue(avail[2]); return; }
+          if (code === 'KeyE' || code === 'Space' || code === 'Enter' || code === 'KeyZ') {
+            this.chooseDialogue(avail[this.dialogueSelectedChoice] ?? avail[0]);
+            return;
+          }
+        } else if (code === 'KeyE' || code === 'Space' || code === 'Enter' || code === 'KeyZ') {
           this.advanceDialogue();
         }
         return;
@@ -199,48 +226,83 @@ export class Game {
       this.keys.delete(e.code);
     });
 
-    // Touch D-pad & Astrolabe direct touch glide
+    // Touch D-pad & Astrolabe direct touch glide (pointerId-isolated so right-thumb Dash/Tea never cancels glide!)
     this.canvas.addEventListener('pointerdown', (e) => {
-      if (this.mode === 'battle' && this.battle) {
+      if (this.mode === 'battle' && this.battle && this.battlePointerId === null) {
+        this.battlePointerId = e.pointerId;
         this.battleTouchTarget = { x: e.clientX, y: e.clientY };
       }
     });
     this.canvas.addEventListener('pointermove', (e) => {
-      if (this.mode === 'battle' && this.battle && e.buttons > 0) {
+      if (this.mode === 'battle' && this.battle && this.battlePointerId === e.pointerId) {
         this.battleTouchTarget = { x: e.clientX, y: e.clientY };
       }
     });
-    window.addEventListener('pointerup', () => {
-      this.battleTouchTarget = null;
+    // Persistent pointerId-tracked virtual D-pad (never interrupted by right-thumb taps or HUD updates!)
+    const updateDpadFromEvent = (e: PointerEvent) => {
+      const dpad = document.getElementById('touch-dpad');
+      if (!dpad) return;
+      const rect = dpad.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const maxR = 42;
+      const dist = Math.hypot(dx, dy) || 1;
+      const clamped = Math.min(maxR, dist);
+      this.touchMove.x = dist > 4 ? (dx / dist) * (clamped / maxR) : 0;
+      this.touchMove.y = dist > 4 ? (dy / dist) * (clamped / maxR) : 0;
+      const knob = document.getElementById('touch-knob');
+      if (knob) {
+        knob.style.transform = `translate(${this.touchMove.x * maxR}px, ${this.touchMove.y * maxR}px)`;
+      }
+    };
+
+    const resetDpad = () => {
+      this.dpadPointerId = null;
       this.touchMove.x = 0;
       this.touchMove.y = 0;
+      const knob = document.getElementById('touch-knob');
+      if (knob) knob.style.transform = 'translate(0px, 0px)';
+    };
+
+    document.addEventListener('pointerdown', (e) => {
+      const dpad = (e.target as HTMLElement | null)?.closest('#touch-dpad');
+      if (dpad && this.dpadPointerId === null) {
+        this.dpadPointerId = e.pointerId;
+        updateDpadFromEvent(e);
+      }
     });
 
-    // Delegate virtual joystick touches
     document.addEventListener(
       'pointermove',
       (e) => {
-        const dpad = document.getElementById('touch-dpad');
-        if (!dpad || e.buttons === 0) return;
-        const rect = dpad.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = e.clientX - cx;
-        const dy = e.clientY - cy;
-        if (Math.hypot(dx, dy) < 130) {
-          const maxR = 42;
-          const dist = Math.hypot(dx, dy) || 1;
-          const clamped = Math.min(maxR, dist);
-          this.touchMove.x = (dx / dist) * (clamped / maxR);
-          this.touchMove.y = (dy / dist) * (clamped / maxR);
-          const knob = document.getElementById('touch-knob');
-          if (knob) {
-            knob.style.transform = `translate(${this.touchMove.x * maxR}px, ${this.touchMove.y * maxR}px)`;
-          }
+        if (this.dpadPointerId !== null && e.pointerId === this.dpadPointerId) {
+          updateDpadFromEvent(e);
         }
       },
       { passive: true }
     );
+
+    window.addEventListener('pointerup', (e) => {
+      if (this.dpadPointerId !== null && e.pointerId === this.dpadPointerId) {
+        resetDpad();
+      }
+      if (this.battlePointerId !== null && e.pointerId === this.battlePointerId) {
+        this.battlePointerId = null;
+        this.battleTouchTarget = null;
+      }
+    });
+
+    window.addEventListener('pointercancel', (e) => {
+      if (this.dpadPointerId !== null && e.pointerId === this.dpadPointerId) {
+        resetDpad();
+      }
+      if (this.battlePointerId !== null && e.pointerId === this.battlePointerId) {
+        this.battlePointerId = null;
+        this.battleTouchTarget = null;
+      }
+    });
   }
 
   private syncTouchClass(): void {
@@ -445,9 +507,10 @@ export class Game {
     this.dialogueCharAccum = 0;
     this.dialogueFinishedLine = false;
     this.dialogueLineTriggered = false;
+    this.dialogueSelectedChoice = 0;
 
     this.applyLineSideEffects(line);
-    this.ui.renderDialogue(line, '', false, this.state);
+    this.ui.renderDialogue(line, '', false, this.state, 0);
   }
 
   private applyLineSideEffects(line: DialogueLine): void {
@@ -455,7 +518,13 @@ export class Game {
     this.dialogueLineTriggered = true;
 
     if (line.setFlags) {
-      for (const f of line.setFlags) this.state.flags[f] = true;
+      for (const f of line.setFlags) {
+        this.state.flags[f] = true;
+        if (f === 'crypt_unlocked' && !this.meta.secretCryptUnlockedEver) {
+          this.meta.secretCryptUnlockedEver = true;
+          SaveManager.saveMeta(this.meta);
+        }
+      }
     }
     if (line.delta) {
       if (line.delta.empathy) this.state.empathy += line.delta.empathy;
@@ -469,14 +538,26 @@ export class Game {
     }
     if (line.ringBell && !this.state.bellsRung.includes(line.ringBell)) {
       this.state.bellsRung.push(line.ringBell);
-      this.audio.playSfx('bell_great');
+      // Cumulative resonant bell chord: 1 note -> 2-note -> ... -> full 5-note Dawn chord!
+      const chordNotes = [50, 57, 62, 66, 69];
+      const count = Math.min(5, this.state.bellsRung.length);
+      for (let i = 0; i < count; i++) {
+        window.setTimeout(() => this.audio.playBellTone(chordNotes[i], 4.8, 0.52), i * 190);
+      }
       this.renderer.triggerBellWave(this.state.playerX, this.state.playerY);
       this.triggerShake(6, 0.7);
+      this.ui.triggerFlash('gold');
       this.ui.showToast('Bell Awakened', `Bell ${line.ringBell} of 5 now resonates across the Vale.`);
       this.saveNow(false);
     }
     if (line.effect === 'shake') this.triggerShake(7, 0.4);
-    if (line.effect === 'bell_toll') this.audio.playSfx('bell_great');
+    if (line.effect === 'flash_gold') this.ui.triggerFlash('gold');
+    if (line.effect === 'flash_white') this.ui.triggerFlash('white');
+    if (line.effect === 'fade_slow') {
+      this.ui.setCurtain(true);
+      window.setTimeout(() => this.ui.setCurtain(false), 750);
+    }
+    if (line.effect === 'bell_toll' && !line.ringBell) this.audio.playSfx('bell_great');
     if (line.effect === 'heal') {
       this.audio.playSfx('heal');
       this.saveNow(false);
@@ -652,7 +733,9 @@ export class Game {
   private triggerEnding(ending: EndingId): void {
     if (!this.state) return;
     this.ui.clearDialogue();
+    this.ui.setTouchControlsVisible(false);
     this.mode = 'ending';
+    this.state.flags['ending_triggered'] = true;
     this.state.activeEnding = ending;
     this.meta = SaveManager.recordEnding(ending, this.state.playTimeSeconds);
     SaveManager.saveSlot(this.state);
@@ -728,8 +811,16 @@ export class Game {
     const w = window.innerWidth;
     const h = window.innerHeight;
 
-    if (this.mode === 'title' || this.mode === 'ending') {
+    if (this.mode === 'title') {
       this.renderer.renderTitleScene(this.ctx, w, h, dt);
+    } else if (this.mode === 'ending') {
+      const isDawn = this.state?.activeEnding === 'dawn' || this.state?.activeEnding === 'echo';
+      const dawnFn = (this.renderer as unknown as { renderEndingDawnScene?: (c: CanvasRenderingContext2D, ww: number, hh: number, d: number) => void }).renderEndingDawnScene;
+      if (isDawn && typeof dawnFn === 'function') {
+        dawnFn.call(this.renderer, this.ctx, w, h, dt);
+      } else {
+        this.renderer.renderTitleScene(this.ctx, w, h, dt);
+      }
     } else if (this.mode === 'prologue') {
       this.prologueRenderer.render(this.ctx, w, h, dt, this.prologueIndex);
     } else if (this.mode === 'battle' && this.battle) {
@@ -839,9 +930,13 @@ export class Game {
         this.state.playerY < ex.y + ex.h
       ) {
         if (ex.flagRequired && !this.state.flags[ex.flagRequired]) {
-          // Gently push back and explain why locked
-          this.state.playerX -= mx * 16;
-          this.state.playerY -= my * 16;
+          // Push player cleanly outside exit bounds along inward normal (prevents mobile infinite-loop!)
+          const cx = ex.x + ex.w / 2;
+          const cy = ex.y + ex.h / 2;
+          if (cy < room.height * 0.25) this.state.playerY = ex.y + ex.h + 18;
+          else if (cy > room.height * 0.75) this.state.playerY = ex.y - 18;
+          else if (cx < room.width * 0.25) this.state.playerX = ex.x + ex.w + 18;
+          else this.state.playerX = ex.x - 18;
           if (ex.lockedDialogueId) this.startDialogue(ex.lockedDialogueId);
           return false;
         }
@@ -913,7 +1008,8 @@ export class Game {
     this.nearestInteract = best;
     const nextLabel = best?.label ?? null;
     if (nextLabel !== this.lastPromptLabel) {
-      this.refreshExploreHud();
+      this.lastPromptLabel = nextLabel;
+      this.ui.updateInteractPrompt(nextLabel, this.shouldShowTouch());
     }
 
     return isMoving;
@@ -929,14 +1025,15 @@ export class Game {
       if (hitRect(w)) return true;
     }
 
-    // Soul Sight Bridges: block walking into chasm when Soul Sight is OFF (unless already safely standing inside)
-    if (room.soulBridges && !this.soulSight) {
+    // Soul Sight Bridges: rebuilt & always walkable in Epilogue Mode!
+    // Otherwise block chasm when Soul Sight is OFF (with padded edge margin so player never snags!)
+    if (room.soulBridges && !this.soulSight && !this.state.epilogueMode) {
       for (const b of room.soulBridges) {
         const currentlyInside =
-          this.state.playerX > b.x &&
-          this.state.playerX < b.x + b.w &&
-          this.state.playerY > b.y &&
-          this.state.playerY < b.y + b.h;
+          this.state.playerX + r >= b.x - 4 &&
+          this.state.playerX - r <= b.x + b.w + 4 &&
+          this.state.playerY + r >= b.y - 4 &&
+          this.state.playerY - r <= b.y + b.h + 4;
         if (!currentlyInside && hitRect(b)) return true;
       }
     }

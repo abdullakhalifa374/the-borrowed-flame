@@ -110,7 +110,7 @@ export function getTasks(state: GameState): TaskSnapshot {
       id: 's_letter',
       title: 'Talia\'s Hidden Note',
       detail: 'Use Soul Sight inside Talia\'s Teahouse to uncover what waits behind the frame.',
-      done: state.loreUnlocked.includes('lore_talia_cups') && state.visitedRooms.includes('lyr_teahouse'),
+      done: !!state.flags['found_talia_letter'],
     },
     {
       id: 's_shards',
