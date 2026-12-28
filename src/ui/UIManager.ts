@@ -30,33 +30,33 @@ export interface UIHooks {
 
 const ENDING_TEXTS: Record<EndingId, { label: string; title: string; poem: string; dawnTheme: boolean; canEpilogue: boolean }> = {
   dawn: {
-    label: 'Ending I — Resolution',
+    label: 'Ending I · Resolution',
     title: 'The Dawn Belongs to You',
     poem: `The fifth bell rings clear across the mirror sea.
-Auren lowers their blade of light, smiles once, and steps beyond the horizon—unburdened at last.
+Auren lowers their blade of light, smiles once, and steps beyond the horizon, unburdened at last.
 
 Far behind you, the clouds above the Vale fracture into rose and pale gold.
 The brass lantern hangs cool and empty at your hip.
-Your hands are smaller than a Keeper's—and completely your own.`,
+Your hands are smaller than a Keeper's, and completely your own.`,
     dawnTheme: true,
     canEpilogue: true,
   },
   echo: {
-    label: 'True Ending — The Unspoken Promise',
+    label: 'True Ending · The Unspoken Promise',
     title: 'Past the Quiet Tide',
     poem: `You speak Lyra's silver words into the starlit air, and ring the Great Bell together.
 For one radiant heartbeat, across the shining water, a second lantern rises on the far shore to meet Auren halfway.
 
 When morning finally breaks over the Vale of Still Bells, you do not feel left behind.
-You carry no ghost—only the warmth of having loved someone well enough to walk them to the door.`,
+You carry no ghost, only the warmth of having loved someone well enough to walk them to the door.`,
     dawnTheme: true,
     canEpilogue: true,
   },
   amber: {
-    label: 'Ending II — Stillness',
+    label: 'Ending II · Stillness',
     title: 'Amber Twilight',
     poem: `You step away from the Great Bell and fold both hands around the cracked brass lantern.
-Auren's golden flame settles gently back beside your heart—warm, protective, eternal.
+Auren's golden flame settles gently back beside your heart, warm, protective, eternal.
 
 The sun remains one finger-width above the sea.
 Nothing will ever hurt you here, and nothing will ever change.
@@ -65,13 +65,13 @@ Sometimes, on quiet nights, you still wonder what morning would have felt like o
     canEpilogue: false,
   },
   iron: {
-    label: 'Ending III — Alone',
+    label: 'Ending III · Alone',
     title: 'Ashes of Iron',
     poem: `The cracked lantern shatters against the bronze rim.
 Without a farewell, the twilight tears open into a pale, wind-scoured dawn.
 
 Time moves again in the Vale of Still Bells.
-You proved you never needed anyone's borrowed light—yet as you walk back toward the harbor,
+You proved you never needed anyone's borrowed light, yet as you walk back toward the harbor,
 your footsteps sound strangely loud in the empty morning air.`,
     dawnTheme: false,
     canEpilogue: false,
@@ -219,7 +219,7 @@ export class UIManager {
           <div class="title-kicker">A Tale of Two Souls &amp; Five Silent Bells</div>
           <h1 class="title-main">THE BORROWED FLAME</h1>
           <div class="title-ornament"><span></span>${ICONS.lantern}<span></span></div>
-          <p class="title-sub">"Some lights are lent to carry us through the dark—until we learn to stand in the dawn."</p>
+          <p class="title-sub">"Some lights are lent to carry us through the dark, until we learn to stand in the dawn."</p>
           ${
             endingsCount > 0
               ? `<div class="title-stars-badge">${ICONS.diamond} ${endingsCount} / 4 Endings Remembered</div>`
@@ -464,7 +464,7 @@ export class UIManager {
     this.mainLayerEl.querySelector('.dialogue-frame')?.remove();
   }
 
-  // In-Place Patched Astrolabe Duel HUD (ZERO DOM teardown per tick—never drops taps on mobile!)
+  // In-Place Patched Astrolabe Duel HUD (ZERO DOM teardown per tick, never drops taps on mobile!)
   public renderBattleHud(battle: BattleEngine, isTouch = false): void {
     this.setTouchControlsVisible(false);
     this.updateInteractPrompt(null, isTouch);
@@ -897,7 +897,7 @@ export class UIManager {
                   return `
                     <div class="slot-card">
                       <div>
-                        <div style="font-family:var(--font-display);color:#e4dccd;">Slot ${slotId} — Empty</div>
+                        <div style="font-family:var(--font-display);color:#e4dccd;">Slot ${slotId} · Empty</div>
                         <div style="font-size:0.78rem;color:#8c99b3;">Begin a fresh journey</div>
                       </div>
                       <button class="hud-btn" data-new="${slotId}">Start New</button>
@@ -908,7 +908,7 @@ export class UIManager {
                 return `
                   <div class="slot-card">
                     <div>
-                      <div style="font-family:var(--font-display);color:#ecc06e;">Slot ${slotId} — ${this.esc(rm)}</div>
+                      <div style="font-family:var(--font-display);color:#ecc06e;">Slot ${slotId} · ${this.esc(rm)}</div>
                       <div style="font-size:0.78rem;color:#93a2bd;">
                         Bells: ${state.bellsRung.length}/5 · Lore: ${state.loreUnlocked.length}/16 · Shards: ${state.shardsFound.length}/12
                       </div>

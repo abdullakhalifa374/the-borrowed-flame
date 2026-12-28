@@ -687,7 +687,7 @@ export class Game {
     const room = ROOMS[this.state.roomId];
 
     if (res.outcome === 'defeated') {
-      // Gentle compassionate recovery — never punish or wipe save!
+      // Gentle compassionate recovery · never punish or wipe save!
       this.state.hp = this.state.maxHp;
       this.state.teaCount = Math.max(this.state.teaCount, 2);
       this.battle = null;
@@ -1090,7 +1090,7 @@ export class Game {
     while (this.dialogueCharAccum >= 1 && this.dialogueCharIndex < line.text.length) {
       const ch = line.text[this.dialogueCharIndex];
       this.dialogueCharIndex += 1;
-      this.dialogueCharAccum -= ch === '.' || ch === '!' || ch === '?' ? 5 : ch === ',' || ch === '—' ? 2.5 : 1;
+      this.dialogueCharAccum -= ch === '.' || ch === '!' || ch === '?' ? 5 : ch === ',' || ch === ', ' ? 2.5 : 1;
       this.audio.playVoiceBlip(line.voice, ch);
       changed = true;
     }

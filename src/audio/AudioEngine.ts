@@ -157,7 +157,7 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
     ],
   },
   battle: {
-    // 32-beat A/B emotional chamber score — urgent arpeggiated piano, solo cello, breathing strings (zero dance beats!)
+    // 32-beat A/B emotional chamber score · urgent arpeggiated piano, solo cello, breathing strings (zero dance beats!)
     bpm: 90,
     lengthBeats: 32,
     steps: [
@@ -199,7 +199,7 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
     ],
   },
   finale_1: {
-    // 32-beat A/B noble tragic chamber duet with Auren — D minor leitmotif in octaves & cello lament
+    // 32-beat A/B noble tragic chamber duet with Auren · D minor leitmotif in octaves & cello lament
     bpm: 78,
     lengthBeats: 32,
     steps: [
@@ -228,7 +228,7 @@ const SCORES: Record<Exclude<MusicThemeId, 'silent'>, ThemeScore> = {
     ],
   },
   finale_2: {
-    // 32-beat A/B climactic chamber apotheosis — full strings, soaring celesta, bronze bells, driving solo cello
+    // 32-beat A/B climactic chamber apotheosis · full strings, soaring celesta, bronze bells, driving solo cello
     bpm: 86,
     lengthBeats: 32,
     steps: [
@@ -1065,7 +1065,7 @@ export class AudioEngine {
     if (!this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     if (now - this.lastBlipTime < 0.044) return;
-    if (/[\s.,!?;:'"()\-—…]/.test(char)) return;
+    if (/[\s.!?;:'"()\-, …]/.test(char)) return;
     this.lastBlipTime = now;
 
     const cfg = VOICES[voice] ?? VOICES.narrator;

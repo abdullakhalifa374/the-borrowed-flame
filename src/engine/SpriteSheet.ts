@@ -91,7 +91,7 @@ function flipHorizontal(src: HTMLCanvasElement): HTMLCanvasElement {
   return c;
 }
 
-// ==================== NIO (PLAYER) — 18x23 UNIQUE COURIER DESIGN ====================
+// ==================== NIO (PLAYER) · 18x23 UNIQUE COURIER DESIGN ====================
 // Tousled dark hair, expressive eyes, warm ochre scarf with trailing tail,
 // layered deep-indigo courier cloak, belted leather satchel, swinging brass lantern!
 const NIO_DOWN_IDLE = [
@@ -691,7 +691,7 @@ const PROP_PILLAR = [
   'kkkkkkkkkkkkkkkk',
 ];
 
-// Fixed uniform 18-char width — crisp unbroken dark-ink outline around the entire lantern!
+// Fixed uniform 18-char width · crisp unbroken dark-ink outline around the entire lantern!
 const PROP_LANTERN_POST = [
   '......kkkkkkk.....',
   '....kkSSSSSSSk....',
@@ -780,7 +780,7 @@ const PROP_BOAT = [
   '..........kkkkkkkkkkkkkkkkkk........',
 ];
 
-// Completed cedar boat with stepped mast, rigged parchment sail & bow brass lantern (Epilogue!) — 36x28
+// Completed cedar boat with stepped mast, rigged parchment sail & bow brass lantern (Epilogue!) · 36x28
 const PROP_BOAT_FINISHED = [
   '................kk..................',
   '...............kBBk.................',
@@ -812,7 +812,7 @@ const PROP_BOAT_FINISHED = [
   '..........kkkkkkkkkkkkkkkkkk........',
 ];
 
-// BELL TOWER (Rung & Silent) — 28x32 handcrafted stone-and-timber belfry + bronze bell
+// BELL TOWER (Rung & Silent) · 28x32 handcrafted stone-and-timber belfry + bronze bell
 const PROP_BELL_TOWER_RUNG = [
   '....kkkkkkkkkkkkkkkkkkkk....',
   '..kkBBBBBBBBBBBBBBBBBBBBkk..',
@@ -883,7 +883,7 @@ const PROP_BELL_TOWER_SILENT = [
   'kkkkkkkkkkkkkkkkkkkkkkkkkkk.',
 ];
 
-// GREAT DUSK-BELL — 36x42 monumental multi-tier coastal belfry with twin-flame crest
+// GREAT DUSK-BELL · 36x42 monumental multi-tier coastal belfry with twin-flame crest
 const PROP_GREAT_BELL_RUNG = [
   '................kkkk................',
   '..............kkAAAAkk..............',
@@ -974,7 +974,7 @@ const PROP_GREAT_BELL_SILENT = [
   'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
 ];
 
-// CHIME BELLS (Low / Mid / High) — 18x28 carved slate frame + suspended brass chime tube
+// CHIME BELLS (Low / Mid / High) · 18x28 carved slate frame + suspended brass chime tube
 const PROP_CHIME_LOW = [
   'kkkkkkkkkkkkkkkkkk',
   'kLLLLLLLLLLLLLLLLk',
@@ -1068,7 +1068,7 @@ const PROP_CHIME_HIGH = [
   'kkkk..........kkkk',
 ];
 
-// WISHING WELL — 28x28 stone rim, timber roof/winch, wound hemp rope & bucket
+// WISHING WELL · 28x28 stone rim, timber roof/winch, wound hemp rope & bucket
 const PROP_WELL = [
   '....kkkkkkkkkkkkkkkkkkkk....',
   '..kkBBBBBBBBBBBBBBBBBBBBkk..',
@@ -1100,7 +1100,7 @@ const PROP_WELL = [
   '............................',
 ];
 
-// BANQUET TABLE — 64x24: twelve cold place settings (6 top + 6 bottom), folded napkins, melted ivory candles!
+// BANQUET TABLE · 64x24: twelve cold place settings (6 top + 6 bottom), folded napkins, melted ivory candles!
 const PROP_BANQUET_TABLE = [
   '..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..',
   '.kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.',
@@ -1128,7 +1128,7 @@ const PROP_BANQUET_TABLE = [
   '...kkkk..................................................kkkk...',
 ];
 
-// ARCHIVIST BOOKSHELF — 32x26: dark timber shelves, varied aged tomes + brass desk lamp on top!
+// ARCHIVIST BOOKSHELF · 32x26: dark timber shelves, varied aged tomes + brass desk lamp on top!
 const PROP_BOOKSHELF = [
   '......................kkkk......',
   '.....................kAyyAk.....',
@@ -1158,7 +1158,7 @@ const PROP_BOOKSHELF = [
   'kkkk........................kkkk',
 ];
 
-// TEAHOUSE TABLE (Normal: teapot + 2 cups) — 26x20
+// TEAHOUSE TABLE (Normal: teapot + 2 cups) · 26x20
 const PROP_TABLE_TEA = [
   '........kkkkkkkkkk........',
   '.....kkkBBBBBBBBBBkkk.....',
@@ -1182,7 +1182,7 @@ const PROP_TABLE_TEA = [
   '..........................',
 ];
 
-// TEAHOUSE TABLE (Epilogue: 1 cup + dawn flower vase!) — 26x20
+// TEAHOUSE TABLE (Epilogue: 1 cup + dawn flower vase!) · 26x20
 const PROP_TABLE_TEA_EPILOGUE = [
   '........kkkkkkkkkk........',
   '.....kkkBBkppkBBBBkkk.....',
@@ -1206,7 +1206,7 @@ const PROP_TABLE_TEA_EPILOGUE = [
   '..........................',
 ];
 
-// CLOCK GEAR (Free brass cogwheel) — 28x28
+// CLOCK GEAR (Free brass cogwheel) · 28x28
 const PROP_CLOCK_GEAR = [
   '...........kkkkkk...........',
   '...........kAAAAk...........',
@@ -1238,7 +1238,7 @@ const PROP_CLOCK_GEAR = [
   '...........kkkkkk...........',
 ];
 
-// CLOCK GEAR (Jammed with dark iron wedge!) — 28x28
+// CLOCK GEAR (Jammed with dark iron wedge!) · 28x28
 const PROP_CLOCK_GEAR_JAMMED = [
   '...........kkkkkk...........',
   '...........kAAAAk...........',
@@ -1270,7 +1270,7 @@ const PROP_CLOCK_GEAR_JAMMED = [
   '...........kkkkkkkkkk.......',
 ];
 
-// GLASS TREE — 30x38: silver-barked trunk + faceted silver-lavender crystal canopy
+// GLASS TREE · 30x38: silver-barked trunk + faceted silver-lavender crystal canopy
 const PROP_GLASS_TREE = [
   '............kkkkkk............',
   '..........kkzzzzzzkk..........',
@@ -1312,7 +1312,7 @@ const PROP_GLASS_TREE = [
   '..............................',
 ];
 
-// MEMORY FRUIT (Lavender & Golden Auren variants) — 12x18
+// MEMORY FRUIT (Lavender & Golden Auren variants) · 12x18
 const PROP_MEMORY_FRUIT = [
   '.....kk.....',
   '.....kz.....',
@@ -1355,7 +1355,7 @@ const PROP_MEMORY_FRUIT_GOLD = [
   '............',
 ];
 
-// TALL SILVER MIRROR — 24x34: ornate filigree silver frame, arched crest, gleaming glass
+// TALL SILVER MIRROR · 24x34: ornate filigree silver frame, arched crest, gleaming glass
 const PROP_MIRROR_TALL = [
   '..........kkkk..........',
   '........kkzzzzkk........',
@@ -1393,7 +1393,7 @@ const PROP_MIRROR_TALL = [
   '........................',
 ];
 
-// KEEPER STATUE — 20x34: weathered stone pedestal + robed Keeper holding a stone lantern
+// KEEPER STATUE · 20x34: weathered stone pedestal + robed Keeper holding a stone lantern
 const PROP_STATUE = [
   '........kkkk........',
   '.......kLLLLk.......',
@@ -1431,7 +1431,7 @@ const PROP_STATUE = [
   '....................',
 ];
 
-// SIGNPOST — 18x22: gnarled timber post with weathered directional arrow board
+// SIGNPOST · 18x22: gnarled timber post with weathered directional arrow board
 const PROP_SIGNPOST = [
   '.......kkkk.......',
   '......kBBBBk......',
@@ -1457,7 +1457,7 @@ const PROP_SIGNPOST = [
   '..................',
 ];
 
-// TIMBER BENCH — 26x14: weathered cedar planks with curved iron armrests & legs
+// TIMBER BENCH · 26x14: weathered cedar planks with curved iron armrests & legs
 const PROP_BENCH = [
   '..kkkkkkkkkkkkkkkkkkkkkk..',
   '.kSBBBBBBBBBBBBBBBBBBBBSk.',
@@ -1475,7 +1475,7 @@ const PROP_BENCH = [
   '..........................',
 ];
 
-// PIP'S CHALK SUN — 26x26: lopsided yellow chalk sun with uneven rays, big smile & brave eyebrows!
+// PIP'S CHALK SUN · 26x26: lopsided yellow chalk sun with uneven rays, big smile & brave eyebrows!
 const PROP_CHALK_SUN = [
   '............AA............',
   '....A.......AA.......A....',
@@ -1505,7 +1505,7 @@ const PROP_CHALK_SUN = [
   '..........................',
 ];
 
-// CRYPT SEAL (Locked & Unlocked) — 24x24 inscribed obsidian & silver/emerald rune circle
+// CRYPT SEAL (Locked & Unlocked) · 24x24 inscribed obsidian & silver/emerald rune circle
 const PROP_CRYPT_SEAL_LOCKED = [
   '.......kkkkkkkkkk.......',
   '.....kkVVVVVVVVVVkk.....',
@@ -1560,7 +1560,7 @@ const PROP_CRYPT_SEAL_UNLOCKED = [
   '.......kkkkkkkkkk.......',
 ];
 
-// SOUL MURAL — 22x22 luminous starlight & brass Keeper sigil
+// SOUL MURAL · 22x22 luminous starlight & brass Keeper sigil
 const PROP_SOUL_MURAL = [
   '.......UUUUUUUU.......',
   '.....UUzzzzzzzzUU.....',
@@ -1586,7 +1586,7 @@ const PROP_SOUL_MURAL = [
   '......................',
 ];
 
-// REED CLUSTER (2 gentle sway frames) — 16x20: marsh reeds + dark-inked cattails
+// REED CLUSTER (2 gentle sway frames) · 16x20: marsh reeds + dark-inked cattails
 const PROP_REED_1 = [
   '......kk........',
   '.....kbbk...kk..',
@@ -1633,7 +1633,7 @@ const PROP_REED_2 = [
   '................',
 ];
 
-// VIADUCT STONE ARCH — 48x24: weathered ashlar stone arch framing the rain-soaked approach
+// VIADUCT STONE ARCH · 48x24: weathered ashlar stone arch framing the rain-soaked approach
 const PROP_ARCH = [
   '..............kkkkkkkkkkkkkkkkkkkk..............',
   '..........kkkkLLLLLLLLLLLLLLLLLLLLkkkk..........',

@@ -15,17 +15,17 @@ export const PROLOGUE_SLIDES: PrologueSlide[] = [
   },
   {
     kicker: 'II · THE FIVE SILENT BELLS',
-    text: 'Old stories say five bronze bells once rang across the coast to close each finished day and welcome the morning.\nLong ago, every bell went silent—and the people of the Vale forgot how to let yesterday end.',
+    text: 'Old stories say five bronze bells once rang across the coast to close each finished day and welcome the morning.\nLong ago, every bell went silent, and the people of the Vale forgot how to let yesterday end.',
     scene: 'five_bells',
   },
   {
     kicker: 'III · THE HARBOR COURIER',
-    text: 'At the harbor\'s edge, a quiet young courier named Nio hurried along the fog-bound docks.\nNot a hero, nor a scholar—only an apprentice trying to cross the old south wharf before the evening squall broke.',
+    text: 'At the harbor\'s edge, a quiet young courier named Nio hurried along the fog-bound docks.\nNot a hero, nor a scholar, only an apprentice trying to cross the old south wharf before the evening squall broke.',
     scene: 'nio_wharf',
   },
   {
     kicker: 'IV · BENEATH THE PILINGS',
-    text: 'Halfway across the slick cedar planks, the rotted timber gave way beneath Nio\'s boots.\nNio fell into the flooded cellar below—landing beside a cracked brass lantern still burning softly in the dark water...',
+    text: 'Halfway across the slick cedar planks, the rotted timber gave way beneath Nio\'s boots.\nNio fell into the flooded cellar below, landing beside a cracked brass lantern still burning softly in the dark water...',
     scene: 'the_fall',
   },
 ];

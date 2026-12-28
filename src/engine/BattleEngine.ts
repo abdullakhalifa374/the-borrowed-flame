@@ -265,7 +265,7 @@ export class BattleEngine {
     if (this.resolving) return;
     if (this.def.isFinale) {
       this.audio.playSfx('puzzle_fail');
-      this.showWhisper('The brass lantern is empty in your hand—Auren is standing across from you now.');
+      this.showWhisper('The brass lantern is empty in your hand, Auren is standing across from you now.');
       this.onUiUpdate();
       return;
     }
@@ -1240,7 +1240,7 @@ export class BattleEngine {
           color: '#7ee3b8',
           lineWidth: 3.5,
         });
-        this.showWhisper('Their storm has quieted—step into the center (or press E) to let them rest.');
+        this.showWhisper('Their storm has quieted, step into the center (or press E) to let them rest.');
       }
     } else {
       const dmg = this.aurenShiftActive ? 42 : 26;
@@ -1595,7 +1595,7 @@ export class BattleEngine {
       return;
     }
 
-    // 5. LYRA (ECHO — SECRET CRYPT BOSS): Orbiting starlight constellation pairs + glowing celestial rings
+    // 5. LYRA (ECHO · SECRET CRYPT BOSS): Orbiting starlight constellation pairs + glowing celestial rings
     if (app === 'echo') {
       if (this.patternStep % 2 === 1) {
         const cid = this.constellationSeq++;
@@ -1670,7 +1670,7 @@ export class BattleEngine {
       return;
     }
 
-    // 6. AUREN FINALE — Stage 1 (Drift & Hearth callbacks) & Stage 2 (Orin & Mirror callbacks)
+    // 6. AUREN FINALE · Stage 1 (Drift & Hearth callbacks) & Stage 2 (Orin & Mirror callbacks)
     if (this.finaleStage === 1) {
       if (this.patternStep % 2 === 1) {
         // Tender Drift tidal-wave callback in warm golden-blue

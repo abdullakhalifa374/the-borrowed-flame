@@ -115,7 +115,7 @@ export function getTasks(state: GameState): TaskSnapshot {
     {
       id: 's_shards',
       title: `Gather Memory Shards (${state.shardsFound.length}/12)`,
-      detail: 'Find crystallized echoes hidden across the Vale—some appear only in Soul Sight.',
+      detail: 'Find crystallized echoes hidden across the Vale, some appear only in Soul Sight.',
       done: state.shardsFound.length >= 12,
     },
     {

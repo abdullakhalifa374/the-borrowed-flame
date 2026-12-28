@@ -16,7 +16,7 @@ export const BATTLES: Record<string, BattleDef> = {
       'The chains drag heavily, as though anchored to a dock that rotted away years ago.',
     ],
     invokeQuotes: [
-      'Auren steps through your lantern—golden geometry flares, severing the fog effortlessly!',
+      'Auren steps through your lantern, golden geometry flares, severing the fog effortlessly!',
       'Auren\'s ancient light burns bright and calm. For a heartbeat, you feel invincible... and strangely distant.',
     ],
     attuneActions: [
@@ -29,7 +29,7 @@ export const BATTLES: Record<string, BattleDef> = {
         empathyGain: 1,
         responseLines: [
           'You lower your lantern and listen past the crashing iron.',
-          'Beneath the roar, a small voice counts footsteps on a wooden pier—waiting for someone who never boarded.',
+          'Beneath the roar, a small voice counts footsteps on a wooden pier, waiting for someone who never boarded.',
         ],
         bossReaction: '"Fifty-two planks to the end of the dock... I counted them every dusk..."',
       },
@@ -83,7 +83,7 @@ export const BATTLES: Record<string, BattleDef> = {
     ],
     invokeQuotes: [
       'Auren\'s crest blooms across the hall! Pillars of blue-gold flame scatter the falling wax!',
-      'Auren shields your shoulder without a word—yet when you glance back, their ember flickers fainter for a split second.',
+      'Auren shields your shoulder without a word, yet when you glance back, their ember flickers fainter for a split second.',
     ],
     attuneActions: [
       {
@@ -97,7 +97,7 @@ export const BATTLES: Record<string, BattleDef> = {
           'You step past the flying embers and gently pull out one of the twelve wooden chairs.',
           'The towering creature freezes, stunned that anyone finally came to the table.',
         ],
-        bossReaction: '"A guest...? Wait—my hands are all ash. I burned the bread again..."',
+        bossReaction: '"A guest...? Wait, my hands are all ash. I burned the bread again..."',
       },
       {
         id: 'taste_warmth',
@@ -172,7 +172,7 @@ export const BATTLES: Record<string, BattleDef> = {
         progressGain: 34,
         empathyGain: 1,
         responseLines: [
-          'You tell him that clocks only move hands—they cannot steal a smile you carry inside you.',
+          'You tell him that clocks only move hands, they cannot steal a smile you carry inside you.',
           'Rain begins to fall smoothly again, washing rust from the bronze numerals.',
         ],
         bossReaction: '"If I pull the iron pin... will I still remember the sound of her laugh?"',
@@ -186,7 +186,7 @@ export const BATTLES: Record<string, BattleDef> = {
         progressGain: 48,
         empathyGain: 2,
         responseLines: [
-          'You hum the three-note Viaduct chord—Arrival, Memory, Release.',
+          'You hum the three-note Viaduct chord, Arrival, Memory, Release.',
           'Orin\'s knees buckle softly as he exhales a breath held for half a century.',
         ],
         bossReaction: '"Ah... the old bell-song. She used to hum that on the walk home..."',
@@ -208,15 +208,15 @@ export const BATTLES: Record<string, BattleDef> = {
     maxHp: 200,
     sootheTarget: 100,
     appearance: 'mirror',
-    introLine: 'A tall silver frame stands alone in the orchard. Inside the glass, two silhouettes overlap—one towering in gold, one tiny and hesitant.',
+    introLine: 'A tall silver frame stands alone in the orchard. Inside the glass, two silhouettes overlap, one towering in gold, one tiny and hesitant.',
     ambientQuotes: [
-      '"Look closely, little courier. Take away the brass lantern—what is left of you?"',
+      '"Look closely, little courier. Take away the brass lantern, what is left of you?"',
       'Glass shards orbit the frame, reflecting memories you haven\'t spoken aloud.',
       'Your reflection moves half a heartbeat before you do.',
     ],
     invokeQuotes: [
-      'Auren steps forward—and the Mirror laughs softly, splitting Auren\'s own light back across the glass!',
-      'Wait—Auren winces inside the lantern. The borrowed light flickers dangerously pale.',
+      'Auren steps forward, and the Mirror laughs softly, splitting Auren\'s own light back across the glass!',
+      'Wait, Auren winces inside the lantern. The borrowed light flickers dangerously pale.',
     ],
     attuneActions: [
       {
@@ -228,7 +228,7 @@ export const BATTLES: Record<string, BattleDef> = {
         empathyGain: 1,
         responseLines: [
           'You look straight into the silver glass and say it plainly: "I was terrified. I thought I wasn\'t enough."',
-          'A clean crack runs down the illusion—not breaking it, clearing the fog.',
+          'A clean crack runs down the illusion, not breaking it, clearing the fog.',
         ],
         bossReaction: '"Honest at last. Everyone wants a giant to stand in front of them."',
       },
@@ -240,7 +240,7 @@ export const BATTLES: Record<string, BattleDef> = {
         empathyGain: 1,
         responseLines: [
           'You lower the lantern for a heartbeat and stand in the silver dusk with empty hands.',
-          'Your reflection shrinks to human size—and for the first time, it stands tall on its own.',
+          'Your reflection shrinks to human size, and for the first time, it stands tall on its own.',
         ],
         bossReaction: '"Small. Unsteady. Imperfect... and entirely yours."',
       },
@@ -253,7 +253,7 @@ export const BATTLES: Record<string, BattleDef> = {
         progressGain: 45,
         empathyGain: 2,
         responseLines: [
-          'In the mirror\'s edge, you see Auren\'s luminous silhouette—fraying at the hem like burned parchment.',
+          'In the mirror\'s edge, you see Auren\'s luminous silhouette, fraying at the hem like burned parchment.',
           'They have been hiding how tired they are, just so you wouldn\'t worry.',
         ],
         bossReaction: '"Now you see it. Neither of you can live while sharing one shadow."',
@@ -280,10 +280,10 @@ export const BATTLES: Record<string, BattleDef> = {
     ambientQuotes: [
       '"So you found the stairway Auren bricked over. Good. My stubborn apprentice always hated being found out."',
       'Constellation rings spin gracefully across the obsidian arena.',
-      '"Show me, young vessel—will you carry their burden, or help them lay it down?"',
+      '"Show me, young vessel, will you carry their burden, or help them lay it down?"',
     ],
     invokeQuotes: [
-      'Auren gasps softly as their light rises—Lyra\'s starlight answers with a tender, aching smile.',
+      'Auren gasps softly as their light rises, Lyra\'s starlight answers with a tender, aching smile.',
       '"Still jumping in front of everyone, Auren? Some habits survive a hundred years."',
     ],
     attuneActions: [
@@ -307,7 +307,7 @@ export const BATTLES: Record<string, BattleDef> = {
         progressGain: 35,
         empathyGain: 2,
         responseLines: [
-          'You promise to tell Auren that no one is waiting to judge them on the other shore—only to welcome them home.',
+          'You promise to tell Auren that no one is waiting to judge them on the other shore, only to welcome them home.',
           'The obsidian chamber glows warm with silver light.',
         ],
         bossReaction: '"Thank you, Nio. Be gentle with them at the Threshold. They\'ve been brave for far too long."',
@@ -341,9 +341,9 @@ export const BATTLES: Record<string, BattleDef> = {
     sootheTarget: 100,
     appearance: 'auren',
     isFinale: true,
-    introLine: 'Auren steps free of the brass lantern in radiant starlight and gold. Their blade of light hums softly—not in anger, but in sorrowful resolve.',
+    introLine: 'Auren steps free of the brass lantern in radiant starlight and gold. Their blade of light hums softly, not in anger, but in sorrowful resolve.',
     ambientQuotes: [
-      '"Show me, Nio. Without my hand over yours—can you still stand when the wind rises?"',
+      '"Show me, Nio. Without my hand over yours, can you still stand when the wind rises?"',
       'Starlight ripples across the mirror sea. Every pattern feels tenderly familiar.',
       '"Don\'t look away. If I am going to rest, I need to know you will live."',
     ],
@@ -371,7 +371,7 @@ export const BATTLES: Record<string, BattleDef> = {
         progressGain: 28,
         empathyGain: 1,
         responseLines: [
-          'You steady your breathing. Your hands still tremble a little—and you don\'t hide it anymore.',
+          'You steady your breathing. Your hands still tremble a little, and you don\'t hide it anymore.',
           '"I\'m still scared sometimes," you say. "But I can walk forward anyway."',
         ],
         bossReaction: '"...Look at you. When did your shadow grow so tall?"',

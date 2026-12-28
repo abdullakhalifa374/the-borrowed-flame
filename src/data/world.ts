@@ -521,7 +521,7 @@ export const ROOMS: Record<string, RoomDef> = {
     id: 'viaduct_belfry',
     regionId: 'viaduct',
     name: 'The Stopped Clocktower',
-    subtitle: 'Third Bell of the Vale — 11:55',
+    subtitle: 'Third Bell of the Vale · 11:55',
     width: 1160,
     height: 720,
     floorTheme: 'viaduct_stone',

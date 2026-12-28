@@ -10,7 +10,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 14,
     connections: ['lore_toll_keepers', 'lore_quiet_rain'],
     summary:
-      'For longer than any living person can count, the sun over the Vale has rested a finger-width above the western sea—never setting, never rising.',
+      'For longer than any living person can count, the sun over the Vale has rested a finger-width above the western sea, never setting, never rising.',
     inscription:
       '"No one here remembers what noon feels like on bare shoulders. Only that evening was gentle, so we asked it to stay."',
   },
@@ -36,7 +36,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 42,
     connections: ['lore_toll_keepers', 'lore_borrowed_cost'],
     summary:
-      'A Keeper\'s lantern was never meant to hold a human soul. Its brass casing bears a hairline crack—repaired from the inside with dried gold.',
+      'A Keeper\'s lantern was never meant to hold a human soul. Its brass casing bears a hairline crack, repaired from the inside with dried gold.',
     inscription:
       '"When I fell through the rotting dock, something inside the dark caught me before the water did."',
   },
@@ -75,7 +75,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 62,
     connections: ['lore_maren_boat', 'lore_hearth_oath'],
     summary:
-      'Talia pours two cups of chamomile every evening in Lyr. The second cup never cools completely—because in the Vale, nothing ever truly cools.',
+      'Talia pours two cups of chamomile every evening in Lyr. The second cup never cools completely, because in the Vale, nothing ever truly cools.',
     inscription:
       '"If I put the second cup away, it means I agree with the empty chair."',
   },
@@ -114,7 +114,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 44,
     connections: ['lore_hearth_oath', 'lore_orin_minutes'],
     summary:
-      'The three bronze gallery chimes were tuned by Keepers to match the heartbeat of a calmer time: Low, High, Middle—Arrival, Memory, Release.',
+      'The three bronze gallery chimes were tuned by Keepers to match the heartbeat of a calmer time: Low, High, Middle, Arrival, Memory, Release.',
     inscription:
       '"Do not ring from smallest to tallest. Begin in the deep, reach for the sky, and settle in the middle where a human heart lives."',
   },
@@ -127,7 +127,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 38,
     connections: ['lore_quiet_rain', 'lore_chime_prayer', 'lore_orchard_glass'],
     summary:
-      'Watchmaker Orin wedged an iron pin into the viaduct\'s main gear at 11:55—the exact moment his sister smiled from the bridge before the fever took her.',
+      'Watchmaker Orin wedged an iron pin into the viaduct\'s main gear at 11:55, the exact moment his sister smiled from the bridge before the fever took her.',
     inscription:
       '"If the hand never reaches twelve, she is still waving from the archway."',
   },
@@ -140,7 +140,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 58,
     connections: ['lore_orin_minutes', 'lore_auren_sin', 'lore_borrowed_cost'],
     summary:
-      'The silver boughs of the Orchard drink unspoken grief from the mist and grow translucent fruit—each holding a single frozen hour.',
+      'The silver boughs of the Orchard drink unspoken grief from the mist and grow translucent fruit, each holding a single frozen hour.',
     inscription:
       '"Beautiful as blown glass, cold as winter air, and sharp if you squeeze it too tightly."',
   },
@@ -153,7 +153,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 68,
     connections: ['lore_orchard_glass', 'lore_borrowed_cost', 'lore_shadow_growth'],
     summary:
-      'Auren was not struck down by a curse. When the valley begged for the dusk to freeze, Auren poured their own soul into the lantern to hold the sky still—becoming the lock themselves.',
+      'Auren was not struck down by a curse. When the valley begged for the dusk to freeze, Auren poured their own soul into the lantern to hold the sky still, becoming the lock themselves.',
     inscription:
       '"I thought mercy meant sparing them tomorrow. It took me a century in the dark to see I had only trapped them in the worst evening of their lives."',
   },
@@ -166,7 +166,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 78,
     connections: ['lore_brass_vessel', 'lore_orchard_glass', 'lore_auren_sin', 'lore_shadow_growth'],
     summary:
-      'Every time Auren steps forward to fight in Nio\'s stead, a fragment of Auren\'s remaining ember burns away—hiding the pain so Nio never has to feel small.',
+      'Every time Auren steps forward to fight in Nio\'s stead, a fragment of Auren\'s remaining ember burns away, hiding the pain so Nio never has to feel small.',
     inscription:
       '"A borrowed sword wins the battle today, and leaves your hands empty when the lender finally has to go."',
   },
@@ -179,7 +179,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 84,
     connections: ['lore_auren_sin', 'lore_borrowed_cost', 'lore_first_keeper'],
     summary:
-      'A soul bound to a mortal vessel cannot cross the Quiet Sea while its host still believes they cannot survive without it. Release requires proof—not of cruelty, but of readiness.',
+      'A soul bound to a mortal vessel cannot cross the Quiet Sea while its host still believes they cannot survive without it. Release requires proof, not of cruelty, but of readiness.',
     inscription:
       '"Love is not keeping someone beside you forever. Sometimes love is proving to them that you will be alright after they leave."',
   },
@@ -192,7 +192,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 82,
     connections: ['lore_shadow_growth', 'lore_unspoken_name'],
     summary:
-      'Beneath the Cathedral lies the tomb of Lyra—Auren\'s mentor and sister—who rang the final bell of the age before Auren, and left one final note etched in silver.',
+      'Beneath the Cathedral lies the tomb of Lyra, Auren\'s mentor and sister, who rang the final bell of the age before Auren, and left one final note etched in silver.',
     inscription:
       '"To my stubborn apprentice: when your turn comes, do not carry the whole coast on your back. Put the lantern down, and meet me past the tide."',
   },
@@ -205,7 +205,7 @@ export const LORE_NODES: LoreNode[] = [
     y: 70,
     connections: ['lore_first_keeper'],
     summary:
-      'Auren held the dusk not only for the village—they were terrified of stepping across the Quiet Sea and facing Lyra after breaking the Keeper\'s oath.',
+      'Auren held the dusk not only for the village, they were terrified of stepping across the Quiet Sea and facing Lyra after breaking the Keeper\'s oath.',
     inscription:
       '"Even the strongest light can be afraid of the dark. Sometimes the one who saved you needs you to be brave enough to walk them to the door."',
   },

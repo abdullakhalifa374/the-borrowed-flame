@@ -1515,7 +1515,7 @@ export class WorldRenderer {
       const cx = ex.x + ex.w / 2;
       const cy = ex.y + ex.h / 2;
 
-      // Draw actual stone stairs on north vertical exits (e.g., Cellar stairs up to Wharf!)
+      // Draw actual stone stairs on north vertical exits (e.g. Cellar stairs up to Wharf!)
       if (ex.y <= 30 && ex.w >= 100 && unlocked) {
         ctx.save();
         for (let s = 0; s < 5; s++) {
